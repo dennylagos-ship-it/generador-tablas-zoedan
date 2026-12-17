@@ -44,6 +44,16 @@
             Incluir escudo de Protección Civil Táchira en el reporte
           </label>
         </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="signer-name">Nombre del Funcionario (Firma)</label>
+            <input type="text" id="signer-name" placeholder="Ej: OF. JUAN PEREZ" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="signer-role">Cargo</label>
+            <input type="text" id="signer-role" value="AUXILIAR DE OPERACIONES Y COMUNICACIONES" autocomplete="organization-title">
+          </div>
+        </div>
       </section>
 
       <form id="report-form" class="card" aria-labelledby="form-heading" novalidate>
@@ -361,6 +371,12 @@
             <!-- Aquí se renderizan las tablas agregadas y la vista previa en vivo -->
           </div>
         </div>
+
+        <footer class="doc-signature-block" id="doc-signature-block">
+          <div class="signature-line"></div>
+          <div class="signature-name" id="signature-name-preview"></div>
+          <div class="signature-role" id="signature-role-preview">AUXILIAR DE OPERACIONES Y COMUNICACIONES</div>
+        </footer>
       </div>
     </section>
   </main>

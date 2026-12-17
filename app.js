@@ -13,6 +13,8 @@
     viewMode: "all", // "all" | "tables" | "summary"
     groupByProcedure: true,
     showDocLogo: true,
+    signerName: "",
+    signerRole: "AUXILIAR DE OPERACIONES Y COMUNICACIONES",
     reports: [],
     editingId: null,
     currentImageDataUrl: null
@@ -22,6 +24,10 @@
   const form = document.getElementById("report-form");
   const docTitleInput = document.getElementById("doc-title");
   const showDocLogoCheckbox = document.getElementById("show-doc-logo");
+  const signerNameInput = document.getElementById("signer-name");
+  const signerRoleInput = document.getElementById("signer-role");
+  const signatureNamePreview = document.getElementById("signature-name-preview");
+  const signatureRolePreview = document.getElementById("signature-role-preview");
   const docInstitutionalHeader = document.getElementById("doc-institutional-header");
   const docTitlePreview = document.getElementById("doc-title-preview");
   const docTitlePreviewWrap = document.getElementById("doc-title-preview-wrap");
@@ -697,8 +703,12 @@
   }
 
   function renderDocument() {
-    // Institutional logo visibility
+    // Institutional logo & signature
     docInstitutionalHeader.classList.toggle("hidden", !state.showDocLogo);
+    const sName = up(state.signerName);
+    signatureNamePreview.textContent = sName;
+    signatureNamePreview.classList.toggle("hidden", !sName);
+    signatureRolePreview.textContent = up(state.signerRole) || "AUXILIAR DE OPERACIONES Y COMUNICACIONES";
 
     // View mode visibility
     summarySection.classList.toggle("hidden", state.viewMode === "tables");
@@ -922,6 +932,8 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         docTitle: state.docTitle,
         showDocLogo: state.showDocLogo,
+        signerName: state.signerName,
+        signerRole: state.signerRole,
         period: state.period,
         groupByProcedure: state.groupByProcedure,
         reports: state.reports
@@ -938,6 +950,8 @@
       const parsed = JSON.parse(raw);
       if (parsed.docTitle !== undefined) state.docTitle = parsed.docTitle;
       if (parsed.showDocLogo !== undefined) state.showDocLogo = Boolean(parsed.showDocLogo);
+      if (parsed.signerName !== undefined) state.signerName = parsed.signerName;
+      if (parsed.signerRole !== undefined) state.signerRole = parsed.signerRole;
       if (parsed.period) state.period = { ...state.period, ...parsed.period };
       if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
       if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
@@ -1006,6 +1020,14 @@
         }).join("")
       : "";
 
+    const signatureHtml = `
+      <div style="margin-top:36pt; text-align:center; font-family:Arial,sans-serif; page-break-inside:avoid;">
+        <div style="width:220pt; border-top:1px solid #000000; margin:0 auto 4pt auto;"></div>
+        ${up(state.signerName) ? `<div style="font-size:10pt; font-weight:bold; text-transform:uppercase;">${escapeHtml(up(state.signerName))}</div>` : ""}
+        <div style="font-size:9.5pt; font-weight:bold; text-transform:uppercase;">${escapeHtml(up(state.signerRole) || "AUXILIAR DE OPERACIONES Y COMUNICACIONES")}</div>
+      </div>
+    `;
+
     const wordDoc = `
       <html xmlns:o="urn:schemas-microsoft-com:office:office"
             xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -1023,6 +1045,7 @@
         ${summaryHtml}
         ${titleHtml}
         ${tablesHtml}
+        ${signatureHtml}
       </body>
       </html>
     `;
@@ -1131,6 +1154,18 @@
 
     showDocLogoCheckbox.addEventListener("change", () => {
       state.showDocLogo = showDocLogoCheckbox.checked;
+      saveState();
+      renderDocument();
+    });
+
+    signerNameInput.addEventListener("input", () => {
+      state.signerName = signerNameInput.value;
+      saveState();
+      renderDocument();
+    });
+
+    signerRoleInput.addEventListener("input", () => {
+      state.signerRole = signerRoleInput.value;
       saveState();
       renderDocument();
     });
@@ -1309,6 +1344,8 @@
 
   docTitleInput.value = state.docTitle;
   showDocLogoCheckbox.checked = state.showDocLogo;
+  signerNameInput.value = state.signerName;
+  signerRoleInput.value = state.signerRole;
   dayFromInput.value = state.period.dayFrom;
   dayToInput.value = state.period.dayTo;
   monthInput.value = state.period.month;
