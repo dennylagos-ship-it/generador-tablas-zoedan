@@ -30,6 +30,8 @@
   const signatureNamePreview = document.getElementById("signature-name-preview");
   const signatureRolePreview = document.getElementById("signature-role-preview");
   const docInstitutionalHeader = document.getElementById("doc-institutional-header");
+  const docInstitutionalFooter = document.getElementById("doc-institutional-footer");
+  const docNovedadesPeriod = document.getElementById("doc-novedades-period");
   const docTitlePreview = document.getElementById("doc-title-preview");
   const docTitlePreviewWrap = document.getElementById("doc-title-preview-wrap");
   const tablesContainer = document.getElementById("tables-container");
@@ -731,6 +733,8 @@
   function renderDocument() {
     // Institutional logo & signature
     docInstitutionalHeader.classList.toggle("hidden", !state.showDocLogo);
+    docInstitutionalFooter.classList.toggle("hidden", !state.showDocLogo);
+    docNovedadesPeriod.textContent = `NOVEDADES DEL ${state.period.dayFrom} AL ${state.period.dayTo} ${state.period.month} ${state.period.year}`;
     const sName = up(state.signerName);
     signatureNamePreview.textContent = sName;
     signatureNamePreview.classList.toggle("hidden", !sName);
@@ -986,9 +990,9 @@
     }
   }
 
-  function getLogoBase64() {
+  function getImageBase64(selector) {
     return new Promise((resolve) => {
-      const img = document.querySelector(".doc-logo");
+      const img = document.querySelector(selector);
       if (!img || !img.complete || img.naturalWidth === 0) {
         resolve(null);
         return;
@@ -998,7 +1002,7 @@
         canvas.width = img.naturalWidth;
         canvas.height = img.naturalHeight;
         canvas.getContext("2d").drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/jpeg", 0.9));
+        resolve(canvas.toDataURL("image/png"));
       } catch {
         resolve(null);
       }
@@ -1011,19 +1015,56 @@
       return;
     }
 
-    const logoDataUrl = state.showDocLogo ? await getLogoBase64() : null;
-    const logoHeaderHtml = logoDataUrl
-      ? `<table style="width:100%; border-collapse:collapse; border-bottom:2px solid #000; margin-bottom:12pt;">
-           <tr>
-             <td style="width:72pt; padding:4pt; text-align:center; vertical-align:middle;">
-               <img src="${logoDataUrl}" width="64" height="64" alt="Escudo PC Táchira">
-             </td>
-             <td style="padding:4pt; vertical-align:middle; font-family:Arial,sans-serif;">
-               <div style="font-size:11pt; font-weight:bold;">PROTECCIÓN CIVIL Y ADMINISTRACIÓN DE DESASTRES</div>
-               <div style="font-size:9.5pt; font-weight:bold; color:#1e3a8a;">REDAN LOS ANDES — ZOEDAN TÁCHIRA</div>
-             </td>
-           </tr>
-         </table>`
+    const [logoGob, logoPc, logoBernal, logoAmemos] = state.showDocLogo
+      ? await Promise.all([
+          getImageBase64(".doc-header-logo-left"),
+          getImageBase64(".doc-header-logo-right"),
+          getImageBase64(".doc-footer-logo-left"),
+          getImageBase64(".doc-footer-logo-right")
+        ])
+      : [null, null, null, null];
+
+    const novedadesLine = `NOVEDADES DEL ${state.period.dayFrom} AL ${state.period.dayTo} ${state.period.month} ${state.period.year}`;
+    const wordHeaderBlock = state.showDocLogo
+      ? `<div style="mso-element:header" id="h1">
+           <table style="width:100%; border-collapse:collapse; border-bottom:1.5pt solid #000000; margin-bottom:6pt;">
+             <tr>
+               <td style="width:120pt; padding:2pt; vertical-align:middle; text-align:left;">
+                 ${logoGob ? `<img src="${logoGob}" width="135" alt="Gobernación del Táchira">` : ""}
+               </td>
+               <td style="padding:2pt 6pt; vertical-align:middle; text-align:center; font-family:Arial,sans-serif; font-size:7.5pt; line-height:1.25;">
+                 <div>REPÚBLICA BOLIVARIANA DE VENEZUELA</div>
+                 <div>GOBERNACIÓN DEL ESTADO TÁCHIRA</div>
+                 <div>INSTITUTO AUTÓNOMO DE PROTECCIÓN CIVIL DEL ESTADO TÁCHIRA</div>
+                 <div><strong>INAPROCET</strong> &mdash; RIF: G-20004480-2</div>
+                 <div style="font-size:8.5pt; font-weight:bold; margin-top:2pt;">${escapeHtml(novedadesLine)}</div>
+               </td>
+               <td style="width:60pt; padding:2pt; vertical-align:middle; text-align:right;">
+                 ${logoPc ? `<img src="${logoPc}" width="54" height="54" alt="Escudo PC Táchira">` : ""}
+               </td>
+             </tr>
+           </table>
+         </div>`
+      : "";
+
+    const wordFooterBlock = state.showDocLogo
+      ? `<div style="mso-element:footer" id="f1">
+           <table style="width:100%; border-collapse:collapse; border-top:1pt solid #000000; margin-top:6pt;">
+             <tr>
+               <td style="width:80pt; padding:2pt; vertical-align:middle; text-align:left;">
+                 ${logoBernal ? `<img src="${logoBernal}" width="78" alt="Freddy Bernal Gobernador">` : ""}
+               </td>
+               <td style="padding:2pt 6pt; vertical-align:middle; text-align:center; font-family:Arial,sans-serif; font-size:6.5pt; line-height:1.25;">
+                 <div><strong>Dirección:</strong> Sector Pueblo Nuevo, frente a la Plaza Monumental de Toros, San Cristóbal, Estado Táchira.</div>
+                 <div><strong>Contacto:</strong> (58-276) 5165460 - 3531907. <strong>Correo Electrónico:</strong> inaprocetpotencia@gmail.com – contacto@proteccionciviltachira.com</div>
+                 <div><strong>Web:</strong> http://www.proteccionciviltachira.com</div>
+               </td>
+               <td style="width:85pt; padding:2pt; vertical-align:middle; text-align:right;">
+                 ${logoAmemos ? `<img src="${logoAmemos}" width="82" alt="Amemos al Táchira">` : ""}
+               </td>
+             </tr>
+           </table>
+         </div>`
       : "";
 
     const statsText = computeStatisticsText(state.reports);
@@ -1062,16 +1103,27 @@
         <meta charset="utf-8">
         <title>Reporte ZOEDAN</title>
         <style>
-          @page { size: letter; margin: 1.5cm; }
+          @page Section1 {
+            size: letter;
+            margin: 2.2cm 1.5cm 2.1cm 1.5cm;
+            mso-header-margin: 0.6cm;
+            mso-footer-margin: 0.6cm;
+            mso-header: h1;
+            mso-footer: f1;
+          }
+          div.Section1 { page: Section1; }
           body { font-family: Arial, sans-serif; }
         </style>
       </head>
       <body>
-        ${logoHeaderHtml}
-        ${summaryHtml}
-        ${titleHtml}
-        ${tablesHtml}
-        ${signatureHtml}
+        <div class="Section1">
+          ${summaryHtml}
+          ${titleHtml}
+          ${tablesHtml}
+          ${signatureHtml}
+        </div>
+        ${wordHeaderBlock}
+        ${wordFooterBlock}
       </body>
       </html>
     `;
