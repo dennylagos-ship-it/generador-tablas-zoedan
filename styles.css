@@ -945,17 +945,62 @@ dialog::backdrop {
 
 /* App Footer */
 .app-footer {
-  text-align: center;
-  padding: 1.25rem 1rem 1.75rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  background: var(--bg-surface);
+  border-top: 3px solid #f59e0b;
+  padding: 1.15rem 1.5rem;
+  margin-block-start: 1.5rem;
   color: var(--text-muted);
-  border-top: 1px solid var(--border-subtle);
-  margin-block-start: 1rem;
 }
 
-.app-footer p {
-  margin: 0;
+.app-footer-inner {
+  max-inline-size: 1560px;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.app-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.footer-logo {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #f59e0b;
+  background: #ffffff;
+}
+
+.app-footer-titles {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.app-footer-titles strong {
+  color: var(--text-main);
+  font-size: 0.88rem;
+}
+
+.app-footer-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+
+.app-footer-copy strong {
+  color: var(--primary);
+}
+
+.footer-sep {
+  opacity: 0.5;
 }
 
 /* Print / PDF Styles */
