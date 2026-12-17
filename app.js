@@ -1,5 +1,6 @@
 (() => {
   const STORAGE_KEY = "zoedan_report_generator_v1";
+  const THEME_STORAGE_KEY = "zoedan_theme_v1";
 
   const state = {
     docTitle: "MUNICIPALES",
@@ -84,9 +85,28 @@
   const btnCopySummary = document.getElementById("btn-copy-summary");
   const btnExportWord = document.getElementById("btn-export-word");
   const btnPrintPdf = document.getElementById("btn-print-pdf");
+  const btnThemeToggle = document.getElementById("btn-theme-toggle");
   const confirmClearDialog = document.getElementById("confirm-clear-dialog");
 
-  // Flatten catalog for quick lookup
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    btnThemeToggle.setAttribute("aria-pressed", String(isDark));
+    btnThemeToggle.textContent = isDark ? "Modo Claro" : "Modo Oscuro";
+  }
+
+  function initTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") {
+        applyTheme(saved);
+        return;
+      }
+    } catch {
+      // Ignore storage error
+    }
+    applyTheme("light");
+  }
   const ITEM_MAP = new Map();
   for (const cat of window.REPORT_CATEGORIES) {
     for (const item of cat.items) {
@@ -1336,9 +1356,19 @@
 
     btnExportWord.addEventListener("click", exportToWord);
     btnPrintPdf.addEventListener("click", () => window.print());
+    btnThemeToggle.addEventListener("click", () => {
+      const nextTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch {
+        // Ignore storage error
+      }
+    });
   }
 
   // Init
+  initTheme();
   initCatalogAndDatalists();
   loadState();
 
