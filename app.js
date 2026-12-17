@@ -1,0 +1,1325 @@
+(() => {
+  const STORAGE_KEY = "zoedan_report_generator_v1";
+
+  const state = {
+    docTitle: "MUNICIPALES",
+    period: {
+      dayFrom: "08",
+      dayTo: "10",
+      month: "AGOSTO",
+      year: "2026",
+      shift: "24 HORAS"
+    },
+    viewMode: "all", // "all" | "tables" | "summary"
+    groupByProcedure: true,
+    showDocLogo: true,
+    reports: [],
+    editingId: null,
+    currentImageDataUrl: null
+  };
+
+  // DOM References
+  const form = document.getElementById("report-form");
+  const docTitleInput = document.getElementById("doc-title");
+  const showDocLogoCheckbox = document.getElementById("show-doc-logo");
+  const docInstitutionalHeader = document.getElementById("doc-institutional-header");
+  const docTitlePreview = document.getElementById("doc-title-preview");
+  const docTitlePreviewWrap = document.getElementById("doc-title-preview-wrap");
+  const tablesContainer = document.getElementById("tables-container");
+  const tableCountLabel = document.getElementById("table-count-label");
+  const editingBadge = document.getElementById("editing-badge");
+  const formStatus = document.getElementById("form-status");
+
+  const summarySection = document.getElementById("summary-section");
+  const tablesSection = document.getElementById("tables-section");
+  const summaryOutput = document.getElementById("summary-output");
+  const summaryPeriodBar = document.getElementById("summary-period-bar");
+
+  const dayFromInput = document.getElementById("stat-day-from");
+  const dayToInput = document.getElementById("stat-day-to");
+  const monthInput = document.getElementById("stat-month");
+  const yearInput = document.getElementById("stat-year");
+  const shiftInput = document.getElementById("stat-shift");
+  const groupByProcCheckbox = document.getElementById("group-by-proc");
+
+  const tipoSelect = document.getElementById("tipo-evento-select");
+  const tipoCustomWrap = document.getElementById("tipo-evento-custom-wrap");
+  const tipoCustomInput = document.getElementById("tipo-evento-custom");
+
+  const telefonoMedioSelect = document.getElementById("telefono-medio");
+  const telefonoNumeroWrap = document.getElementById("telefono-numero-wrap");
+  const telefonoNumeroInput = document.getElementById("telefono-numero");
+
+  // Contextual stats inputs
+  const statsVialWrap = document.getElementById("stats-vial-wrap");
+  const statsMedicoWrap = document.getElementById("stats-medico-wrap");
+  const statsOperacionesWrap = document.getElementById("stats-operaciones-wrap");
+  const statsEducacionWrap = document.getElementById("stats-educacion-wrap");
+
+  const numLesionadosInput = document.getElementById("num-lesionados");
+  const numFallecidosInput = document.getElementById("num-fallecidos");
+  const numAtendidasInput = document.getElementById("num-atendidas");
+  const tipoTrasladoSelect = document.getElementById("tipo-traslado");
+  const numRescatadasInput = document.getElementById("num-rescatadas");
+  const numHectareasInput = document.getElementById("num-hectareas");
+  const numCapacitadasInput = document.getElementById("num-capacitadas");
+
+  const imageInput = document.getElementById("imagen-input");
+  const imageDropzone = document.getElementById("image-dropzone");
+  const imagePreviewMini = document.getElementById("image-preview-mini");
+  const imagePreviewThumb = document.getElementById("image-preview-thumb");
+  const btnRemoveImage = document.getElementById("btn-remove-image");
+
+  const btnSubmitTable = document.getElementById("btn-submit-table");
+  const btnCancelEdit = document.getElementById("btn-cancel-edit");
+  const btnClearForm = document.getElementById("btn-clear-form");
+  const btnClearAll = document.getElementById("btn-clear-all");
+  const btnLoadDemo = document.getElementById("btn-load-demo");
+  const btnCopySummary = document.getElementById("btn-copy-summary");
+  const btnExportWord = document.getElementById("btn-export-word");
+  const btnPrintPdf = document.getElementById("btn-print-pdf");
+  const confirmClearDialog = document.getElementById("confirm-clear-dialog");
+
+  // Flatten catalog for quick lookup
+  const ITEM_MAP = new Map();
+  for (const cat of window.REPORT_CATEGORIES) {
+    for (const item of cat.items) {
+      ITEM_MAP.set(item.id, { ...item, categoryId: cat.id, categoryName: cat.shortName });
+    }
+  }
+
+  function initCatalogAndDatalists() {
+    for (const cat of window.REPORT_CATEGORIES) {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = cat.shortName;
+      for (const item of cat.items) {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.statLabel;
+        optgroup.appendChild(opt);
+      }
+      tipoSelect.appendChild(optgroup);
+    }
+
+    const customOpt = document.createElement("option");
+    customOpt.value = "custom";
+    customOpt.textContent = "OTRO (ESPECIFICAR MANUALMENTE)";
+    tipoSelect.appendChild(customOpt);
+
+    const munSelect = document.getElementById("municipio");
+    window.TACHIRA_MUNICIPIOS.forEach((m) => {
+      const o = document.createElement("option");
+      o.value = m;
+      o.textContent = m;
+      munSelect.appendChild(o);
+    });
+  }
+
+  function updateParroquiasByMunicipio(municipio, selectedParroquia = "") {
+    const parSelect = document.getElementById("parroquia");
+    const list = window.TACHIRA_PARROQUIAS_POR_MUNICIPIO[up(municipio)] || [];
+    parSelect.innerHTML = "";
+
+    if (list.length === 0) {
+      parSelect.disabled = true;
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "-- Selecciona primero un municipio --";
+      parSelect.appendChild(opt);
+      return;
+    }
+
+    parSelect.disabled = false;
+    if (list.length > 1) {
+      const def = document.createElement("option");
+      def.value = "";
+      def.textContent = "-- Selecciona una parroquia --";
+      parSelect.appendChild(def);
+    }
+
+    list.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = p;
+      parSelect.appendChild(opt);
+    });
+
+    if (selectedParroquia && list.includes(up(selectedParroquia))) {
+      parSelect.value = up(selectedParroquia);
+    } else if (list.length === 1) {
+      parSelect.value = list[0];
+    }
+  }
+
+  function up(str) {
+    return String(str || "").trim().toUpperCase();
+  }
+
+  function pad2(n) {
+    const num = Math.max(0, Math.round(Number(n) || 0));
+    return String(num).padStart(2, "0");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function setTodayDate() {
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, "0");
+    const month = window.MONTHS_ES[now.getMonth()];
+    const year = now.getFullYear();
+    document.getElementById("fecha").value = `${day} DE ${month} DE ${year}`;
+    updateDraftPreview();
+  }
+
+  function setCurrentTime() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    document.getElementById("hora").value = `${hh}:${mm}HLV`;
+    updateDraftPreview();
+  }
+
+  function updateTelefonoField() {
+    const isTel = telefonoMedioSelect.value === "VIA TELEFONICA";
+    telefonoNumeroWrap.classList.toggle("hidden", !isTel);
+    telefonoNumeroInput.required = isTel;
+    if (!isTel) telefonoNumeroInput.value = "";
+  }
+
+  function getTelefonoDisplayValue() {
+    const medio = telefonoMedioSelect.value;
+    if (medio === "VIA TELEFONICA") {
+      const num = up(telefonoNumeroInput.value);
+      return num ? `VIA TELEFONICA (${num})` : "VIA TELEFONICA";
+    }
+    return medio;
+  }
+
+  function updateContextualStatsFields() {
+    const selectedId = tipoSelect.value;
+    const item = ITEM_MAP.get(selectedId);
+    const catId = item ? item.categoryId : "custom";
+
+    tipoCustomWrap.classList.toggle("hidden", !(selectedId === "custom" || item?.requiresSpecify));
+    tipoCustomInput.required = selectedId === "custom" || Boolean(item?.requiresSpecify);
+
+    statsVialWrap.classList.toggle("hidden", catId !== "hechos_viales");
+    statsMedicoWrap.classList.toggle("hidden", catId !== "medico_asistencial");
+    statsOperacionesWrap.classList.toggle("hidden", catId !== "operaciones");
+    statsEducacionWrap.classList.toggle("hidden", catId !== "educacion");
+  }
+
+  function getSelectedEventData() {
+    const selectedId = tipoSelect.value;
+    const item = ITEM_MAP.get(selectedId);
+    if (!selectedId) return { eventId: "", categoryId: "", label: "" };
+    if (selectedId === "custom") {
+      return { eventId: "custom", categoryId: "administrativos", label: up(tipoCustomInput.value) };
+    }
+    if (item?.requiresSpecify && up(tipoCustomInput.value)) {
+      return {
+        eventId: item.id,
+        categoryId: item.categoryId,
+        label: `${item.eventName} (${up(tipoCustomInput.value)})`
+      };
+    }
+    return {
+      eventId: item ? item.id : "",
+      categoryId: item ? item.categoryId : "",
+      label: item ? item.eventName : ""
+    };
+  }
+
+  function buildAutoTitle() {
+    const ev = getSelectedEventData();
+    const mun = up(document.getElementById("municipio").value);
+    const item = ITEM_MAP.get(ev.eventId);
+    let suffix = "";
+    if (item?.categoryId === "hechos_viales") {
+      const les = Number(numLesionadosInput.value) || 0;
+      if (les === 1) suffix = " 1 LESIONADO";
+      else if (les > 1) suffix = ` ${les} LESIONADOS`;
+      else suffix = " SIN LESIONADOS";
+    }
+    if (ev.label && mun) return `${ev.label} - ${mun}${suffix}`;
+    return ev.label || mun;
+  }
+
+  function readFormPayload() {
+    const ev = getSelectedEventData();
+    const nivelInput = form.querySelector('input[name="nivel-tabla"]:checked');
+    const grupoInput = form.querySelector('input[name="grupo"]:checked');
+    return {
+      id: state.editingId || `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      nivelTabla: nivelInput ? nivelInput.value : "municipal",
+      eventId: ev.eventId,
+      categoryId: ev.categoryId,
+      redan: up(document.getElementById("redan").value) || "LOS ANDES",
+      zoedan: up(document.getElementById("zoedan").value) || "TÁCHIRA",
+      fecha: up(document.getElementById("fecha").value),
+      hora: up(document.getElementById("hora").value),
+      estado: "TÁCHIRA",
+      grupo: grupoInput ? grupoInput.value : "GRUPO D",
+      municipio: up(document.getElementById("municipio").value),
+      parroquia: up(document.getElementById("parroquia").value),
+      direccion: up(document.getElementById("direccion").value),
+      solicitante: up(document.getElementById("solicitante").value),
+      telefono: getTelefonoDisplayValue(),
+      tipoEvento: ev.label,
+      afectaciones: up(document.getElementById("afectaciones").value),
+      accionTomada: up(document.getElementById("accion-tomada").value),
+      observaciones: up(document.getElementById("observaciones").value),
+      comisiones: up(document.getElementById("comisiones").value),
+      estatus: up(document.getElementById("estatus").value) || "CULMINADO",
+      imagen: state.currentImageDataUrl || null,
+      stats: {
+        lesionados: Math.max(0, Number(numLesionadosInput.value) || 0),
+        fallecidos: Math.max(0, Number(numFallecidosInput.value) || 0),
+        atendidas: Math.max(0, Number(numAtendidasInput.value) || 0),
+        tipoTraslado: tipoTrasladoSelect.value,
+        rescatadas: Math.max(0, Number(numRescatadasInput.value) || 0),
+        hectareas: Math.max(0, Number(numHectareasInput.value) || 0),
+        capacitadas: Math.max(0, Number(numCapacitadasInput.value) || 0)
+      }
+    };
+  }
+
+  // Automatic statistics calculation across all added reports
+  function computeStatisticsText(reports) {
+    const counts = {};
+    const addCount = (key, amount = 1) => {
+      counts[key] = (counts[key] || 0) + amount;
+    };
+
+    let hvSinLesVeh = 0;
+    let hvLesVeh = 0;
+    let hvSinLesMoto = 0;
+    let hvLesMoto = 0;
+    let hvFalMoto = 0;
+    let hvSinLesBici = 0;
+    let hvEvLesBici = 0;
+    let hvTotLesBici = 0;
+    let hvTotVeh = 0;
+    let hvTotMoto = 0;
+    let hvTotBici = 0;
+
+    let medPersonasTraslados = 0;
+    let medPersonasLocales = 0;
+    let medTotalEnfermeria = 0;
+    let medTotalPersonasAtendidas = 0;
+    let medTrasladoParticular = 0;
+    let medTrasladoOficial = 0;
+    let medTotalProcedimientos = 0;
+
+    let opPersonasRescatadas = 0;
+    let opHectareas = 0;
+    let opTotalRescate = 0;
+
+    let grTotal = 0;
+    let eduTotalCapacitadas = 0;
+    let eduTotal = 0;
+
+    for (const rep of reports) {
+      const item = ITEM_MAP.get(rep.eventId);
+      const st = rep.stats || {};
+      if (!item) continue;
+
+      const countKey = item.countsAs || item.id;
+      addCount(countKey, 1);
+
+      if (item.categoryId === "hechos_viales") {
+        const les = Number(st.lesionados) || 0;
+        const fal = Number(st.fallecidos) || 0;
+
+        if (item.group === "vehiculo") {
+          hvTotVeh += 1;
+          if (les === 0) hvSinLesVeh += 1;
+          hvLesVeh += les;
+        } else if (item.group === "moto") {
+          hvTotMoto += 1;
+          if (les === 0) hvSinLesMoto += 1;
+          hvLesMoto += les;
+          hvFalMoto += fal;
+        } else if (item.group === "bicicleta") {
+          hvTotBici += 1;
+          if (les === 0) hvSinLesBici += 1;
+          else hvEvLesBici += 1;
+          hvTotLesBici += les;
+        }
+      } else if (item.categoryId === "medico_asistencial") {
+        const aten = Number(st.atendidas) || 0;
+        if (!item.isNonProcedure) {
+          medTotalProcedimientos += 1;
+          medTotalPersonasAtendidas += aten;
+        }
+        if (item.isTransfer) medPersonasTraslados += aten;
+        if (item.isLocalCare) medPersonasLocales += aten;
+        if (item.isNursing) medTotalEnfermeria += aten;
+        if (st.tipoTraslado === "particular") medTrasladoParticular += 1;
+        if (st.tipoTraslado === "oficial") medTrasladoOficial += 1;
+      } else if (item.categoryId === "operaciones") {
+        opTotalRescate += 1;
+        opPersonasRescatadas += Number(st.rescatadas) || 0;
+        opHectareas += Number(st.hectareas) || 0;
+      } else if (item.categoryId === "gestion_riesgos") {
+        grTotal += 1;
+      } else if (item.categoryId === "educacion") {
+        eduTotal += 1;
+        eduTotalCapacitadas += Number(st.capacitadas) || 0;
+      }
+    }
+
+    const hvTotSinLesionados = hvSinLesVeh + hvSinLesMoto + hvSinLesBici;
+    const hvTotLesionados = hvLesVeh + hvLesMoto + hvTotLesBici;
+    const hvTotHechos = hvTotVeh + hvTotMoto + hvTotBici;
+
+    const p = state.period;
+    const n = (id) => Number(counts[id] || 0);
+    const lines = [
+      `🚧RESUMEN DE ESTADÍSTICAS DEL ${p.dayFrom} AL ${p.dayTo} DE ${p.month} DEL ${p.year} - ${p.shift}🚧`
+    ];
+
+    const appendSection = (headerLines, rows) => {
+      const nonZero = rows.filter(([, val]) => Number(val) > 0);
+      if (nonZero.length === 0) return;
+      lines.push(...headerLines);
+      nonZero.forEach(([label, val, isDecimal]) => {
+        const formatted = isDecimal ? String(val) : pad2(val);
+        lines.push(`${label}: ${formatted}`);
+      });
+    };
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `\t🚨 HECHOS VIALES🚨`,
+        `-------------------------------------------------`
+      ],
+      [
+        ["🚗 VEHÍCULO CON VEHÍCULO", n("hv_veh_veh")],
+        ["🚗 VEHÍCULO CON OBJETO FIJO", n("hv_veh_obj")],
+        ["🚗 VOLCAMIENTO DE VEHÍCULO", n("hv_veh_volc")],
+        ["🚗 VEHÍCULO QUE SALE DE LA VIA", n("hv_veh_sal")],
+        ["🚗 VEHÍCULO QUE CHOCA CON SEMOVIENTE", n("hv_veh_sem")],
+        ["🚗 CAIDA DE VEHÍCULO", n("hv_veh_caida")],
+        ["🚗 ARROLLAMIENTO POR VEHÍCULO", n("hv_veh_arr")],
+        ["⛑ HECHOS VIALES SIN LESIONADOS VEHÍCULO", hvSinLesVeh],
+        ["⛑ LESIONADOS EN HECHOS VIALES CON VEHÍCULO", hvLesVeh],
+        ["🏍 MOTO CON MOTO", n("hv_moto_moto")],
+        ["🏍 MOTO CON VEHÍCULO", n("hv_moto_veh")],
+        ["🏍 MOTO CON OBJETO FIJO", n("hv_moto_obj")],
+        ["🏍 CAIDA DE MOTO", n("hv_moto_caida")],
+        ["🏍 ARROLLAMIENTO POR MOTO", n("hv_moto_arr")],
+        ["🏍 MOTO CON BICICLETA", n("hv_moto_bici")],
+        ["🏍 MOTO CON SEMOVIENTE (ESPECIFICAR)", n("hv_moto_sem")],
+        ["🏍 MOTO QUE SALE DE LA VIA", n("hv_moto_sal")],
+        ["🏍 HECHOS VIALES SIN LESIONADOS POR MOTO", hvSinLesMoto],
+        ["🏍 LESIONADOS EN HECHOS VIALES CON MOTO", hvLesMoto],
+        ["🏍 FALLECIDOS EN HECHOS VIALES POR MOTO", hvFalMoto],
+        ["🚲 BICICLETA CON VEHÍCULO", n("hv_bici_veh")],
+        ["🚲 BICICLETA CON BICICLETA", n("hv_bici_bici")],
+        ["🚲 BICICLETA CON MOTO", n("hv_bici_moto")],
+        ["🚲 BICICLETA CON OBJETO FIJO", n("hv_bici_obj")],
+        ["🚲 CAIDA DE BICICLETA", n("hv_bici_caida")],
+        ["🚑 HECHOS VIALES SIN LESIONADOS CON BICICLETA", hvSinLesBici],
+        ["🚑 LESIONADOS EN HECHOS VIALES CON BICICLETA", hvEvLesBici],
+        ["🚑 TOTAL DE LESIONADOS EN HECHOS VIALES CON BICICLETA", hvTotLesBici],
+        ["🚑 TOTAL DE LESIONADOS POR HECHOS VIALES", hvTotLesionados],
+        ["🚗 TOTAL DE HECHOS VIALES CON VEHÍCULO", hvTotVeh],
+        ["⛑ TOTAL HECHOS VIALES SIN LESIONADOS", hvTotSinLesionados],
+        ["🏍 TOTAL DE HECHOS VIALES CON MOTO", hvTotMoto],
+        ["🚲 TOTAL DE HECHOS VIALES CON BICICLETA", hvTotBici],
+        ["🚨 TOTAL HECHOS VIALES", hvTotHechos]
+      ]
+    );
+
+    appendSection(
+      [
+        `--------------------------------------------------`,
+        `🚑SISTEMA INTEGRADO MEDICO ASISTENCIAL🚑`,
+        `--------------------------------------------------`
+      ],
+      [
+        ["🏍 INTERVENCIÓN DE MOTOS DE SERVICIOS MÉDICOS", n("med_moto")],
+        ["🚨 EMERGENCIAS MEDICAS", n("med_emergencia")],
+        ["🚨 TRASLADOS", n("med_traslado")],
+        ["🚑 PERSONAS TRASLADOS", medPersonasTraslados],
+        ["🚨 ATENCIÓNES LOCALES", n("med_at_local")],
+        ["⛑ PERSONAS ATENCIÓNES LOCALES", medPersonasLocales],
+        ["⛑ PREVENCIÓNES (POV)", n("med_pov")],
+        ["⛑ ATENCIONES ENFERMERIA", n("med_enfermeria")],
+        ["⛑ TOTAL DE ATENCIONES EN ENFERMERIA", medTotalEnfermeria],
+        ["⛑ LESIONADO POR TRAUMATISMO", n("med_trauma")],
+        ["🚨 HERIDOS POR ARMA DE FUEGO", n("med_arma_fuego")],
+        ["🚨 HERIDOS POR ARMA BLANCA", n("med_arma_blanca")],
+        ["👬 TOTAL DE PERSONAS ATENDIDAS", medTotalPersonasAtendidas],
+        ["🚗 TRASLADADO VEHÍCULO PARTICULAR", medTrasladoParticular],
+        ["🚑 TRASLADO EN VEHÍCULO OFICIAL", medTrasladoOficial],
+        ["⛑ FALSA ALARMA", n("med_falsa_alarma")],
+        ["⛑ NO ACEPTO EL SERVICIO", n("med_no_acepto")],
+        ["⛑ NO CONCRETADO", n("med_no_concretado")],
+        ["⛑ FALLECE ANTES DE LLEGAR LA UNIDAD", n("med_fallece_antes")],
+        ["⛑ FALLECE DESPUES DE LLEGAR LA UNIDAD", n("med_fallece_despues")],
+        ["🚑 TOTAL PROCEDIMIENTOS SERVICIOS MÉDICOS", medTotalProcedimientos]
+      ]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `🚒 OPERACIONES Y COMUNICACIONES☎️`,
+        `---------------------------------------------------`
+      ],
+      [
+        ["🚒 INTERVENCION RESCATE", n("op_rescate")],
+        ["🏍 INTERVENCIÓN MOTO DE OPERACIONES", n("op_moto")],
+        ["🌲 INSPECCIÓN POR PODA Y TALA DE ÁRBOL", n("op_insp_arbol")],
+        ["🌲 PODA Y TALA DE ÁRBOL", n("op_poda_arbol")],
+        ["🏚️ INCENDIO DE ESTRUCTURA", n("op_inc_estructura")],
+        ["🚗 INCENDIO DE VEHÍCULO", n("op_inc_vehiculo")],
+        ["🌾 INCENDIO DE VEGETACIÓN", n("op_inc_vegetacion")],
+        ["🌾 HECTÁREAS AFECTADAS", opHectareas, true],
+        ["🥫 INCENDIO DE DESECHOS SOLIDOS", n("op_inc_desechos")],
+        ["🏠 INSPECCIÓN DE VIVIENDA", n("op_insp_vivienda")],
+        ["👬 PERSONAS RESCATADAS", opPersonasRescatadas],
+        ["🦅 RESCATE DE FAUNA", n("op_fauna")],
+        ["🐝 INSPECCIÓN DE HEMINOPTEROS", n("op_insp_heminopteros")],
+        ["🐝 REUBICACIÓN DE HEMINOPTEROS", n("op_reub_heminopteros")],
+        ["💦 INSPECCIÓN CUERPOS DE AGUA", n("op_cuerpos_agua")],
+        ["🚒 TOTAL PROCEDIMIENTOS RESCATE", opTotalRescate]
+      ]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `⛑ ACTUACIÓN DIRECCIÓNES MUNICIPALES ⛑`,
+        `---------------------------------------------------`
+      ],
+      [["⛑ DIRECCIONES MUNICIPALES", n("dir_municipales")]]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `🔎GESTION DE RIESGOS DESARROLLO🔎`,
+        `---------------------------------------------------`
+      ],
+      [
+        ["🔎 INSPECCIÓN A INFRAESTRUCTURA", n("gr_infraestructura")],
+        ["🔎 INSPECCIÓNES A EVENTOS", n("gr_eventos")],
+        ["🔎 TOTAL GESTIÓN DE RIESGO Y DESARROLLO", grTotal]
+      ]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `📖 DEPARTAMENTO DE EDUCACIÓN📖`,
+        `--------------------------------------------------`
+      ],
+      [
+        ["📖 CURSOS", n("edu_cursos")],
+        ["📖 CHARLAS", n("edu_charlas")],
+        ["📖 TALLERES", n("edu_talleres")],
+        ["📖 SIMULACROS", n("edu_simulacros")],
+        ["📖 TOTAL DE PERSONAS CAPACITADAS", eduTotalCapacitadas],
+        ["📖 TOTAL DEPARTAMENTO DE EDUCACIÓN", eduTotal]
+      ]
+    );
+
+    if (n("admin_proc") > 0) {
+      lines.push(`----------------------------------------------------`);
+      lines.push(`💼 PROCEDIMIENTOS ADMINISTRATIVOS: ${pad2(n("admin_proc"))}`);
+    }
+
+    if (lines.length === 1) {
+      lines.push("---------------------------------------------------");
+      lines.push("Sin procedimientos registrados aún.");
+    }
+
+    return lines.join("\n");
+  }
+
+  function buildTableHtml(rep, forWord = false) {
+    const isEstadal = rep.nivelTabla === "estadal";
+    const bannerColor = isEstadal ? "#ed7d31" : "#00b0f0";
+    const imgHtml = rep.imagen
+      ? `<img src="${rep.imagen}" alt="Registro fotográfico del evento" ${forWord ? 'width="320" style="max-width:320px; max-height:210px; display:block; margin:0 auto;"' : ""}>`
+      : `<strong>SIN REGISTRO</strong>`;
+
+    if (forWord) {
+      const tdBase = "border:1px solid #000000; padding:3px 6px; font-family:Arial,sans-serif; font-size:9pt; vertical-align:middle; text-transform:uppercase;";
+      return `
+        <table style="width:100%; border-collapse:collapse; table-layout:fixed; margin-top:10pt; margin-bottom:14pt;">
+          <tr>
+            <td colspan="2" style="${tdBase} background-color:${bannerColor}; font-weight:bold; text-align:center;">REDAN: ${escapeHtml(rep.redan)}</td>
+            <td colspan="2" style="${tdBase} background-color:${bannerColor}; font-weight:bold; text-align:center;">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase} font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
+            <td style="${tdBase} font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
+            <td style="${tdBase} font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
+            <td style="${tdBase} font-weight:bold;">${escapeHtml(rep.grupo)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase} font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
+            <td style="${tdBase} font-weight:bold;">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
+            <td colspan="2" rowspan="2" style="${tdBase} font-weight:bold;">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase} font-weight:bold;">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
+            <td style="${tdBase} font-weight:bold;">TELF: ${escapeHtml(rep.telefono)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase} width:22%;">TIPO DE EVENTO:</td>
+            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.tipoEvento)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">AFECTACIONES:</td>
+            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.afectaciones)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">ACCIÓN TOMADA</td>
+            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.accionTomada)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">OBSERVACIONES</td>
+            <td colspan="3" style="${tdBase} font-weight:bold; text-align:justify;">${escapeHtml(rep.observaciones)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">COMISIONES</td>
+            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.comisiones)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">ESTATUS</td>
+            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.estatus)}</td>
+          </tr>
+          <tr>
+            <td style="${tdBase}">IMAGEN</td>
+            <td colspan="3" style="${tdBase} text-align:center; padding:6px;">${imgHtml}</td>
+          </tr>
+        </table>
+      `;
+    }
+
+    return `
+      <table class="incident-table ${isEstadal ? "theme-estadal" : "theme-municipal"}">
+        <colgroup>
+          <col style="width: 24%;">
+          <col style="width: 34%;">
+          <col style="width: 21%;">
+          <col style="width: 21%;">
+        </colgroup>
+        <tbody>
+          <tr class="header-banner">
+            <td colspan="2">REDAN: ${escapeHtml(rep.redan)}</td>
+            <td colspan="2">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
+          </tr>
+          <tr>
+            <td class="meta-cell">FECHA: ${escapeHtml(rep.fecha)}</td>
+            <td class="meta-cell">HORA: ${escapeHtml(rep.hora)}</td>
+            <td class="meta-cell">ESTADO: ${escapeHtml(rep.estado)}</td>
+            <td class="meta-cell">${escapeHtml(rep.grupo)}</td>
+          </tr>
+          <tr>
+            <td class="meta-cell">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
+            <td class="meta-cell">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
+            <td class="address-cell" colspan="2" rowspan="2">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
+          </tr>
+          <tr>
+            <td class="meta-cell">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
+            <td class="meta-cell">TELF: ${escapeHtml(rep.telefono)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">TIPO DE EVENTO:</td>
+            <td class="value-cell" colspan="3">${escapeHtml(rep.tipoEvento)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">AFECTACIONES:</td>
+            <td class="value-cell" colspan="3">${escapeHtml(rep.afectaciones)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">ACCIÓN TOMADA</td>
+            <td class="value-cell" colspan="3">${escapeHtml(rep.accionTomada)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">OBSERVACIONES</td>
+            <td class="obs-cell" colspan="3">${escapeHtml(rep.observaciones)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">COMISIONES</td>
+            <td class="value-cell" colspan="3">${escapeHtml(rep.comisiones)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">ESTATUS</td>
+            <td class="value-cell" colspan="3">${escapeHtml(rep.estatus)}</td>
+          </tr>
+          <tr>
+            <td class="label-cell">IMAGEN</td>
+            <td class="image-cell" colspan="3">${imgHtml}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function getOrderedGroups(reports) {
+    if (!state.groupByProcedure) {
+      return [{ title: null, items: reports.map((r, idx) => ({ rep: r, originalIndex: idx })) }];
+    }
+
+    const groupsMap = new Map();
+    for (const cat of window.REPORT_CATEGORIES) {
+      groupsMap.set(cat.id, { title: cat.shortName, items: [] });
+    }
+    groupsMap.set("other", { title: "OTROS PROCEDIMIENTOS", items: [] });
+
+    reports.forEach((rep, idx) => {
+      const key = groupsMap.has(rep.categoryId) ? rep.categoryId : "other";
+      groupsMap.get(key).items.push({ rep, originalIndex: idx });
+    });
+
+    const result = [];
+    for (const group of groupsMap.values()) {
+      if (group.items.length > 0) {
+        // Mantiene el orden exacto en que se generó cada tabla (sin importar si es Municipal o Estadal)
+        result.push(group);
+      }
+    }
+    return result;
+  }
+
+  function renderDocument() {
+    // Institutional logo visibility
+    docInstitutionalHeader.classList.toggle("hidden", !state.showDocLogo);
+
+    // View mode visibility
+    summarySection.classList.toggle("hidden", state.viewMode === "tables");
+    tablesSection.classList.toggle("hidden", state.viewMode === "summary");
+    summaryPeriodBar.classList.toggle("hidden", state.viewMode === "tables");
+
+    // Statistics
+    summaryOutput.textContent = computeStatisticsText(state.reports);
+
+    // Document title
+    const titleText = up(state.docTitle);
+    docTitlePreviewWrap.classList.toggle("hidden", !titleText);
+    docTitlePreview.textContent = titleText;
+
+    const count = state.reports.length;
+    tableCountLabel.textContent = `${count} ${count === 1 ? "tabla" : "tablas"}`;
+
+    tablesContainer.innerHTML = "";
+
+    const groups = getOrderedGroups(state.reports);
+
+    groups.forEach((group) => {
+      if (group.title && state.reports.length > 0) {
+        const groupHeader = document.createElement("div");
+        groupHeader.className = "category-group-header";
+        groupHeader.textContent = `${group.title} (${group.items.length})`;
+        tablesContainer.appendChild(groupHeader);
+      }
+
+      group.items.forEach(({ rep, originalIndex }) => {
+        const block = document.createElement("article");
+        block.className = "report-block";
+        block.innerHTML = `
+          <div class="report-block-controls no-print">
+            <span class="report-block-tag">Tabla #${originalIndex + 1} — ${escapeHtml(rep.tipoEvento || "Sin tipo")}</span>
+            <div class="report-block-btns">
+              <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${rep.id}">Editar</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-action="up" data-id="${rep.id}" ${originalIndex === 0 ? "disabled" : ""}>Subir</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-action="down" data-id="${rep.id}" ${originalIndex === count - 1 ? "disabled" : ""}>Bajar</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="${rep.id}">Eliminar</button>
+            </div>
+          </div>
+          ${buildTableHtml(rep, false)}
+        `;
+        tablesContainer.appendChild(block);
+      });
+    });
+
+    // Live draft preview when creating a new table
+    if (!state.editingId && hasAnyDraftInput()) {
+      const draft = readFormPayload();
+      const draftBlock = document.createElement("article");
+      draftBlock.className = "report-block is-draft no-print";
+      draftBlock.innerHTML = `
+        <div class="report-block-controls">
+          <span class="report-block-tag">Vista previa en vivo (borrador actual — pulsa "Agregar tabla al reporte" para incluirla y sumarla)</span>
+        </div>
+        ${buildTableHtml(draft, false)}
+      `;
+      tablesContainer.appendChild(draftBlock);
+    } else if (state.reports.length === 0) {
+      tablesContainer.innerHTML = `
+        <div class="empty-state no-print">
+          <p><strong>No hay tablas agregadas todavía.</strong></p>
+          <p>Llena el formulario de la izquierda y pulsa <em>"+ Agregar tabla al reporte"</em>, o haz clic en <em>"Cargar ejemplo"</em> para ver cómo se suman automáticamente las estadísticas.</p>
+        </div>
+      `;
+    }
+  }
+
+  function hasAnyDraftInput() {
+    return Boolean(
+      tipoSelect.value ||
+      document.getElementById("municipio").value.trim() ||
+      document.getElementById("observaciones").value.trim() ||
+      state.currentImageDataUrl
+    );
+  }
+
+  function updateDraftPreview() {
+    renderDocument();
+  }
+
+  function showStatus(msg, isError = false) {
+    formStatus.textContent = msg;
+    formStatus.classList.toggle("error", isError);
+    if (msg) {
+      setTimeout(() => {
+        if (formStatus.textContent === msg) formStatus.textContent = "";
+      }, 3500);
+    }
+  }
+
+  function resetFormToNew() {
+    state.editingId = null;
+    state.currentImageDataUrl = null;
+    editingBadge.classList.add("hidden");
+    btnCancelEdit.classList.add("hidden");
+    btnSubmitTable.textContent = "+ Agregar tabla al reporte";
+
+    document.getElementById("municipio").value = "";
+    updateParroquiasByMunicipio("");
+    document.getElementById("direccion").value = "";
+    telefonoMedioSelect.value = "VIA RADIO";
+    updateTelefonoField();
+    tipoSelect.value = "";
+    tipoCustomInput.value = "";
+    document.getElementById("afectaciones").value = "";
+    document.getElementById("observaciones").value = "";
+    numLesionadosInput.value = "1";
+    numFallecidosInput.value = "0";
+    numAtendidasInput.value = "1";
+    tipoTrasladoSelect.value = "ninguno";
+    numRescatadasInput.value = "0";
+    numHectareasInput.value = "0";
+    numCapacitadasInput.value = "0";
+    imageInput.value = "";
+    imagePreviewMini.classList.add("hidden");
+    updateContextualStatsFields();
+    renderDocument();
+  }
+
+  function loadReportIntoForm(rep) {
+    state.editingId = rep.id;
+    state.currentImageDataUrl = rep.imagen || null;
+    editingBadge.classList.remove("hidden");
+    btnCancelEdit.classList.remove("hidden");
+    btnSubmitTable.textContent = "Guardar cambios en la tabla";
+
+    const nivelRadio = form.querySelector(`input[name="nivel-tabla"][value="${rep.nivelTabla === "estadal" ? "estadal" : "municipal"}"]`);
+    if (nivelRadio) nivelRadio.checked = true;
+
+    document.getElementById("redan").value = rep.redan;
+    document.getElementById("zoedan").value = rep.zoedan;
+    document.getElementById("fecha").value = rep.fecha;
+    document.getElementById("hora").value = rep.hora;
+    const grupoRadio = form.querySelector(`input[name="grupo"][value="${up(rep.grupo)}"]`);
+    if (grupoRadio) grupoRadio.checked = true;
+    document.getElementById("municipio").value = up(rep.municipio);
+    updateParroquiasByMunicipio(rep.municipio, rep.parroquia);
+    document.getElementById("direccion").value = rep.direccion;
+    document.getElementById("solicitante").value = rep.solicitante;
+    const rawTel = up(rep.telefono);
+    if (rawTel.startsWith("VIA TELEFONICA")) {
+      telefonoMedioSelect.value = "VIA TELEFONICA";
+      const match = rawTel.match(/VIA TELEFONICA\s*\((.+)\)/);
+      telefonoNumeroInput.value = match ? match[1] : "";
+    } else if (rawTel === "PERSONALMENTE" || rawTel === "VIA RADIO") {
+      telefonoMedioSelect.value = rawTel;
+      telefonoNumeroInput.value = "";
+    } else {
+      telefonoMedioSelect.value = "VIA RADIO";
+      telefonoNumeroInput.value = "";
+    }
+    updateTelefonoField();
+    document.getElementById("afectaciones").value = rep.afectaciones;
+    document.getElementById("accion-tomada").value = rep.accionTomada;
+    document.getElementById("observaciones").value = rep.observaciones;
+    document.getElementById("comisiones").value = rep.comisiones;
+    document.getElementById("estatus").value = rep.estatus;
+
+    if (ITEM_MAP.has(rep.eventId)) {
+      tipoSelect.value = rep.eventId;
+    } else if (rep.tipoEvento) {
+      tipoSelect.value = "custom";
+      tipoCustomInput.value = rep.tipoEvento;
+    } else {
+      tipoSelect.value = "";
+    }
+
+    const st = rep.stats || {};
+    numLesionadosInput.value = st.lesionados ?? 1;
+    numFallecidosInput.value = st.fallecidos ?? 0;
+    numAtendidasInput.value = st.atendidas ?? 1;
+    tipoTrasladoSelect.value = st.tipoTraslado || "ninguno";
+    numRescatadasInput.value = st.rescatadas ?? 0;
+    numHectareasInput.value = st.hectareas ?? 0;
+    numCapacitadasInput.value = st.capacitadas ?? 0;
+
+    if (state.currentImageDataUrl) {
+      imagePreviewThumb.src = state.currentImageDataUrl;
+      imagePreviewMini.classList.remove("hidden");
+    } else {
+      imagePreviewMini.classList.add("hidden");
+    }
+
+    updateContextualStatsFields();
+    renderDocument();
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Image handling with resize/compression for clean storage & Word export
+  function processImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      showStatus("Por favor selecciona un archivo de imagen válido.", true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        state.currentImageDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        imagePreviewThumb.src = state.currentImageDataUrl;
+        imagePreviewMini.classList.remove("hidden");
+        updateDraftPreview();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        docTitle: state.docTitle,
+        showDocLogo: state.showDocLogo,
+        period: state.period,
+        groupByProcedure: state.groupByProcedure,
+        reports: state.reports
+      }));
+    } catch {
+      showStatus("Memoria local llena: las tablas actuales siguen activas en pantalla.", true);
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.docTitle !== undefined) state.docTitle = parsed.docTitle;
+      if (parsed.showDocLogo !== undefined) state.showDocLogo = Boolean(parsed.showDocLogo);
+      if (parsed.period) state.period = { ...state.period, ...parsed.period };
+      if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
+      if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
+    } catch {
+      // Ignore corrupt storage
+    }
+  }
+
+  function getLogoBase64() {
+    return new Promise((resolve) => {
+      const img = document.querySelector(".doc-logo");
+      if (!img || !img.complete || img.naturalWidth === 0) {
+        resolve(null);
+        return;
+      }
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", 0.9));
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function exportToWord() {
+    if (state.reports.length === 0) {
+      showStatus("Agrega al menos una tabla antes de exportar a Word.", true);
+      return;
+    }
+
+    const logoDataUrl = state.showDocLogo ? await getLogoBase64() : null;
+    const logoHeaderHtml = logoDataUrl
+      ? `<table style="width:100%; border-collapse:collapse; border-bottom:2px solid #000; margin-bottom:12pt;">
+           <tr>
+             <td style="width:72pt; padding:4pt; text-align:center; vertical-align:middle;">
+               <img src="${logoDataUrl}" width="64" height="64" alt="Escudo PC Táchira">
+             </td>
+             <td style="padding:4pt; vertical-align:middle; font-family:Arial,sans-serif;">
+               <div style="font-size:11pt; font-weight:bold;">PROTECCIÓN CIVIL Y ADMINISTRACIÓN DE DESASTRES</div>
+               <div style="font-size:9.5pt; font-weight:bold; color:#1e3a8a;">REDAN LOS ANDES — ZOEDAN TÁCHIRA</div>
+             </td>
+           </tr>
+         </table>`
+      : "";
+
+    const statsText = computeStatisticsText(state.reports);
+    const summaryHtml = state.viewMode !== "tables"
+      ? `<div style="font-family:'Courier New',monospace; font-size:10pt; white-space:pre-wrap; margin-bottom:18pt;">${escapeHtml(statsText)}</div>
+         <br clear="all" style="page-break-before:always" />`
+      : "";
+
+    const titleHtml = up(state.docTitle)
+      ? `<p style="text-align:center; margin:0 0 14pt 0;"><span style="font-family:'Times New Roman',serif; font-size:16pt; font-weight:bold; background-color:#ffff00; padding:2pt 6pt;">${escapeHtml(up(state.docTitle))}</span></p>`
+      : "";
+
+    const groups = getOrderedGroups(state.reports);
+    const tablesHtml = state.viewMode !== "summary"
+      ? groups.map((g) => {
+          const gHead = g.title
+            ? `<p style="font-family:Arial,sans-serif; font-size:11pt; font-weight:bold; background-color:#e0f2fe; border-left:4px solid #00b0f0; padding:4pt 8pt; margin:12pt 0 6pt 0;">${escapeHtml(g.title)} (${g.items.length})</p>`
+            : "";
+          return gHead + g.items.map(({ rep }) => buildTableHtml(rep, true)).join("");
+        }).join("")
+      : "";
+
+    const wordDoc = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>Reporte ZOEDAN</title>
+        <style>
+          @page { size: letter; margin: 1.5cm; }
+          body { font-family: Arial, sans-serif; }
+        </style>
+      </head>
+      <body>
+        ${logoHeaderHtml}
+        ${summaryHtml}
+        ${titleHtml}
+        ${tablesHtml}
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\ufeff", wordDoc], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Reporte_Estadisticas_ZOEDAN_${state.period.dayFrom}-${state.period.dayTo}_${state.period.month}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function loadDemoData() {
+    state.reports = [
+      {
+        id: "demo_1",
+        eventId: "hv_moto_caida",
+        categoryId: "hechos_viales",
+        tituloTabla: "HECHO VIAL CAIDA DE MOTO- BOLIVAR 3 LESIONADOS",
+        redan: "LOS ANDES",
+        zoedan: "TÁCHIRA",
+        fecha: "10 DE AGOSTO DE 2026",
+        hora: "03:00HLV",
+        estado: "TÁCHIRA",
+        grupo: "GRUPO D",
+        municipio: "BOLIVAR",
+        parroquia: "SAN ANTONIO DEL TACHIRA",
+        direccion: "AV VENEZUELA FRENTE AL CICPC",
+        solicitante: "LUIS MORALES",
+        telefono: "VIA WHATSAPP",
+        tipoEvento: "HECHO VIAL CAIDA DE MOTO",
+        afectaciones: "DERRAPE DE MOTO",
+        accionTomada: "ENVIO DE UNIDAD",
+        observaciones: "EN ESE PUNTO, SE VIERON AFECTADOS TRES JÓVENES: 29, 24 Y 28 AÑOS CON HERIDA EN EL ROSTRO, POLITRAUMATISMOS Y TRAUMATISMO EN HOMBRO IZQUIERDO, RESPECTIVAMENTE",
+        comisiones: "BOMBEROS SAN ANTONIO",
+        estatus: "CULMINADO",
+        imagen: null,
+        stats: { lesionados: 3, fallecidos: 0, atendidas: 0, tipoTraslado: "ninguno", rescatadas: 0, hectareas: 0, capacitadas: 0 }
+      },
+      {
+        id: "demo_2",
+        eventId: "hv_moto_arr",
+        categoryId: "hechos_viales",
+        tituloTabla: "HECHO VIAL ARROLLAMIENTO POR MOTO-BOLIVAR 1 LESIONADO",
+        redan: "LOS ANDES",
+        zoedan: "TÁCHIRA",
+        fecha: "10 DE AGOSTO DE 2026",
+        hora: "10:00 HLV",
+        estado: "TÁCHIRA",
+        grupo: "GRUPO D",
+        municipio: "BOLIVAR",
+        parroquia: "SAN ANTONIO DEL TACHIRA",
+        direccion: "AV VENEZUELA 100 METROS ANTES DE LA ADUANA",
+        solicitante: "LUIS MORALES",
+        telefono: "VIA WHATSAPP",
+        tipoEvento: "HECHO VIAL ARROLLAMIENTO POR MOTO",
+        afectaciones: "ARROLLAMIENTO POR MOTO",
+        accionTomada: "ENVIO DE UNIDAD",
+        observaciones: "SE TRATA DE UNA SOLA LESIONADA, ANGÉLICA DEL CASTILLO, DE 52 AÑOS, SUFRIÓ TRAUMATISMO RAQUIMEDULAR Y FUE TRASLADADA EN AMBULANCIA AL HOSPITAL DR. SAMUEL DARÍO MALDONADO SE CONOCIÓ QUE LA CIUDADANA IBA CRUZANDO LA ARTERIA VIAL CUANDO FUE IMPACTADA POR EL VEHÍCULO A DOS RUEDAS.",
+        comisiones: "BOMBEROS SAN ANTONIO",
+        estatus: "CULMINADO",
+        imagen: null,
+        stats: { lesionados: 1, fallecidos: 0, atendidas: 0, tipoTraslado: "ninguno", rescatadas: 0, hectareas: 0, capacitadas: 0 }
+      },
+      {
+        id: "demo_3",
+        eventId: "hv_moto_derrape",
+        categoryId: "hechos_viales",
+        tituloTabla: "HECHO VIAL DERRAPE DE MOTO-BOLIVAR 1 LESIONADO",
+        redan: "LOS ANDES",
+        zoedan: "TÁCHIRA",
+        fecha: "08 DE AGOSTO DE 2026",
+        hora: "20:00HLV",
+        estado: "TÁCHIRA",
+        grupo: "GRUPO D",
+        municipio: "BOLIVAR",
+        parroquia: "SAN ANTONIO DEL TACHIRA",
+        direccion: "VIA PRINCIPAL DE SAN ANTONIO CON EL PALOTAL SECTOR GARROCHAL",
+        solicitante: "LUIS MORALES",
+        telefono: "VIA WHATSAPP",
+        tipoEvento: "HECHO VIAL DERRAPE DE MOTO",
+        afectaciones: "DERRAPE DE MOTO",
+        accionTomada: "ENVIO DE UNIDAD",
+        observaciones: "MASCULINO DESCONOCIDO LESIONADO NO SE OBTIENEN MAS DATOS NI INFORMACION",
+        comisiones: "BOMBEROS SAN ANTONIO",
+        estatus: "CULMINADO",
+        imagen: null,
+        stats: { lesionados: 1, fallecidos: 0, atendidas: 0, tipoTraslado: "ninguno", rescatadas: 0, hectareas: 0, capacitadas: 0 }
+      }
+    ];
+    saveState();
+    renderDocument();
+    showStatus("Ejemplo cargado y sumado automáticamente.");
+  }
+
+  // Event Listeners
+  function bindEvents() {
+    docTitleInput.addEventListener("input", () => {
+      state.docTitle = docTitleInput.value;
+      saveState();
+      renderDocument();
+    });
+
+    showDocLogoCheckbox.addEventListener("change", () => {
+      state.showDocLogo = showDocLogoCheckbox.checked;
+      saveState();
+      renderDocument();
+    });
+
+    [dayFromInput, dayToInput, monthInput, yearInput, shiftInput].forEach((el) => {
+      el.addEventListener("input", () => {
+        state.period = {
+          dayFrom: up(dayFromInput.value) || "00",
+          dayTo: up(dayToInput.value) || "00",
+          month: up(monthInput.value) || "XXXX",
+          year: up(yearInput.value) || "2026",
+          shift: up(shiftInput.value) || "24 HORAS"
+        };
+        saveState();
+        renderDocument();
+      });
+    });
+
+    groupByProcCheckbox.addEventListener("change", () => {
+      state.groupByProcedure = groupByProcCheckbox.checked;
+      saveState();
+      renderDocument();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        state.viewMode = btn.dataset.view;
+        renderDocument();
+      });
+    });
+
+    telefonoMedioSelect.addEventListener("change", () => {
+      updateTelefonoField();
+      updateDraftPreview();
+    });
+
+    document.getElementById("municipio").addEventListener("change", (e) => {
+      updateParroquiasByMunicipio(e.target.value);
+      updateDraftPreview();
+    });
+
+    tipoSelect.addEventListener("change", () => {
+      updateContextualStatsFields();
+      updateDraftPreview();
+    });
+
+    form.addEventListener("input", updateDraftPreview);
+    form.addEventListener("change", updateDraftPreview);
+
+    document.getElementById("btn-today").addEventListener("click", setTodayDate);
+    document.getElementById("btn-now").addEventListener("click", setCurrentTime);
+
+    imageInput.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) processImageFile(e.target.files[0]);
+    });
+
+    imageDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      imageDropzone.classList.add("drag-over");
+    });
+    imageDropzone.addEventListener("dragleave", () => imageDropzone.classList.remove("drag-over"));
+    imageDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      imageDropzone.classList.remove("drag-over");
+      if (e.dataTransfer?.files?.[0]) processImageFile(e.dataTransfer.files[0]);
+    });
+
+    document.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) processImageFile(file);
+          break;
+        }
+      }
+    });
+
+    btnRemoveImage.addEventListener("click", () => {
+      state.currentImageDataUrl = null;
+      imageInput.value = "";
+      imagePreviewMini.classList.add("hidden");
+      updateDraftPreview();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        const firstInvalid = form.querySelector(":invalid");
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+
+      const payload = readFormPayload();
+      if (state.editingId) {
+        const idx = state.reports.findIndex((r) => r.id === state.editingId);
+        if (idx !== -1) state.reports[idx] = payload;
+        showStatus("Tabla actualizada y estadísticas recalculadas.");
+      } else {
+        state.reports.push(payload);
+        showStatus("Tabla agregada y sumada automáticamente.");
+      }
+
+      saveState();
+      resetFormToNew();
+    });
+
+    btnCancelEdit.addEventListener("click", resetFormToNew);
+    btnClearForm.addEventListener("click", resetFormToNew);
+
+    tablesContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      const idx = state.reports.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+
+      if (action === "edit") {
+        loadReportIntoForm(state.reports[idx]);
+      } else if (action === "delete") {
+        state.reports.splice(idx, 1);
+        if (state.editingId === id) resetFormToNew();
+        saveState();
+        renderDocument();
+      } else if (action === "up" && idx > 0) {
+        [state.reports[idx - 1], state.reports[idx]] = [state.reports[idx], state.reports[idx - 1]];
+        saveState();
+        renderDocument();
+      } else if (action === "down" && idx < state.reports.length - 1) {
+        [state.reports[idx + 1], state.reports[idx]] = [state.reports[idx], state.reports[idx + 1]];
+        saveState();
+        renderDocument();
+      }
+    });
+
+    btnLoadDemo.addEventListener("click", loadDemoData);
+
+    btnClearAll.addEventListener("click", () => {
+      if (state.reports.length === 0) return;
+      confirmClearDialog.showModal();
+    });
+
+    confirmClearDialog.addEventListener("close", () => {
+      if (confirmClearDialog.returnValue === "confirm") {
+        state.reports = [];
+        saveState();
+        resetFormToNew();
+      }
+    });
+
+    btnCopySummary.addEventListener("click", async () => {
+      const text = computeStatisticsText(state.reports);
+      try {
+        await navigator.clipboard.writeText(text);
+        showStatus("Resumen estadístico copiado al portapapeles.");
+      } catch {
+        showStatus("No se pudo copiar automáticamente; selecciona el texto manualmente.", true);
+      }
+    });
+
+    btnExportWord.addEventListener("click", exportToWord);
+    btnPrintPdf.addEventListener("click", () => window.print());
+  }
+
+  // Init
+  initCatalogAndDatalists();
+  loadState();
+
+  docTitleInput.value = state.docTitle;
+  showDocLogoCheckbox.checked = state.showDocLogo;
+  dayFromInput.value = state.period.dayFrom;
+  dayToInput.value = state.period.dayTo;
+  monthInput.value = state.period.month;
+  yearInput.value = state.period.year;
+  shiftInput.value = state.period.shift;
+  groupByProcCheckbox.checked = state.groupByProcedure;
+
+  setTodayDate();
+  setCurrentTime();
+  updateTelefonoField();
+  updateContextualStatsFields();
+  bindEvents();
+  renderDocument();
+})();

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
+  <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="app-header-brand">
+      <img src="logo-pc-tachira.jpg" alt="Escudo Protección Civil Táchira" class="app-logo" width="44" height="44">
+      <div>
+        <h1>Generador de Tablas de Reporte</h1>
+        <p class="app-subtitle">REDAN: LOS ANDES — ZOEDAN: TÁCHIRA</p>
+      </div>
+    </div>
+    <div class="app-header-actions">
+      <button type="button" id="btn-export-word" class="btn btn-secondary">
+        Descargar Word (.doc)
+      </button>
+      <button type="button" id="btn-print-pdf" class="btn btn-primary">
+        Imprimir / Guardar PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Panel izquierdo: Formulario de captura -->
+    <aside class="editor-panel no-print" aria-label="Editor de reporte">
+      <section class="card">
+        <div class="card-header">
+          <h2>Configuración del Documento</h2>
+        </div>
+        <div class="field">
+          <label for="doc-title">Título general del documento</label>
+          <input type="text" id="doc-title" value="MUNICIPALES" autocomplete="off">
+          <span class="hint">Aparece centrado y resaltado en amarillo al inicio del reporte (déjalo vacío si no lo necesitas).</span>
+        </div>
+        <div class="field">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="show-doc-logo" checked>
+            Incluir escudo de Protección Civil Táchira en el reporte
+          </label>
+        </div>
+      </section>
+
+      <form id="report-form" class="card" aria-labelledby="form-heading" novalidate>
+        <div class="card-header">
+          <h2 id="form-heading">Datos del Evento</h2>
+          <span id="editing-badge" class="badge hidden">Editando tabla</span>
+        </div>
+
+        <fieldset>
+          <legend>Encabezado e Identificación</legend>
+
+          <div class="field">
+            <span class="field-label">Tipo de Dirección (Color de tabla)</span>
+            <div class="radio-group" role="radiogroup" aria-label="Tipo de Dirección">
+              <label class="radio-pill radio-municipal">
+                <input type="radio" name="nivel-tabla" value="municipal" checked>
+                <span>Municipales (Azul)</span>
+              </label>
+              <label class="radio-pill radio-estadal">
+                <input type="radio" name="nivel-tabla" value="estadal">
+                <span>PC Estadal (Naranja)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="redan">REDAN</label>
+              <input type="text" id="redan" name="redan" value="LOS ANDES" required>
+            </div>
+            <div class="field">
+              <label for="zoedan">ZOEDAN</label>
+              <input type="text" id="zoedan" name="zoedan" value="TÁCHIRA" required>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="fecha">Fecha <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-with-btn">
+                <input type="text" id="fecha" name="fecha" placeholder="10 DE AGOSTO DE 2026" required>
+                <button type="button" id="btn-today" class="btn btn-ghost btn-sm" title="Poner fecha de hoy">Hoy</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="hora">Hora (HLV) <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-with-btn">
+                <input type="text" id="hora" name="hora" placeholder="03:00HLV" required>
+                <button type="button" id="btn-now" class="btn btn-ghost btn-sm" title="Poner hora actual">Ahora</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Grupo (Estado fijo: TÁCHIRA)</span>
+            <div class="radio-group-4" role="radiogroup" aria-label="Grupo">
+              <label class="radio-pill">
+                <input type="radio" name="grupo" value="GRUPO A">
+                <span>A</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="grupo" value="GRUPO B">
+                <span>B</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="grupo" value="GRUPO C">
+                <span>C</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="grupo" value="GRUPO D" checked>
+                <span>D</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Ubicación y Solicitante</legend>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="municipio">Municipio <span class="req" aria-hidden="true">*</span></label>
+              <select id="municipio" name="municipio" required>
+                <option value="">-- Selecciona un municipio --</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="parroquia">Parroquia <span class="req" aria-hidden="true">*</span></label>
+              <select id="parroquia" name="parroquia" required disabled>
+                <option value="">-- Selecciona primero un municipio --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="direccion">Dirección <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="direccion" name="direccion" rows="2" placeholder="AV VENEZUELA FRENTE AL CICPC" required></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="solicitante">Solicitante</label>
+              <input type="text" id="solicitante" name="solicitante" value="LUIS MORALES" required>
+            </div>
+            <div class="field">
+              <label for="telefono-medio">Telf / Medio <span class="req" aria-hidden="true">*</span></label>
+              <select id="telefono-medio" name="telefonoMedio" required>
+                <option value="VIA RADIO">VIA RADIO</option>
+                <option value="VIA TELEFONICA">VIA TELEFONICA</option>
+                <option value="PERSONALMENTE">PERSONALMENTE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field hidden" id="telefono-numero-wrap">
+            <label for="telefono-numero">Número de Teléfono <span class="req" aria-hidden="true">*</span></label>
+            <input type="tel" id="telefono-numero" name="telefonoNumero" placeholder="Ej: 0414-1234567" autocomplete="tel" inputmode="tel">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Detalles del Evento</legend>
+
+          <div class="field">
+            <label for="tipo-evento-select">Tipo de Evento <span class="req" aria-hidden="true">*</span></label>
+            <select id="tipo-evento-select" name="tipoEventoSelect" required>
+              <option value="">-- Selecciona un tipo de evento --</option>
+            </select>
+          </div>
+
+          <div class="field hidden" id="tipo-evento-custom-wrap">
+            <label for="tipo-evento-custom">Especificar Tipo de Evento <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="tipo-evento-custom" name="tipoEventoCustom" placeholder="Ej: MOTO CON SEMOVIENTE (EQUINO)">
+          </div>
+
+          <!-- Contadores automáticos según categoría -->
+          <div class="stats-inputs-box" id="stats-inputs-box">
+            <div class="field-row" id="stats-vial-wrap">
+              <div class="field">
+                <label for="num-lesionados">N° Lesionados</label>
+                <input type="number" id="num-lesionados" min="0" value="1">
+              </div>
+              <div class="field">
+                <label for="num-fallecidos">N° Fallecidos</label>
+                <input type="number" id="num-fallecidos" min="0" value="0">
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="stats-medico-wrap">
+              <div class="field">
+                <label for="num-atendidas">Personas Atendidas / Trasladadas</label>
+                <input type="number" id="num-atendidas" min="0" value="1">
+              </div>
+              <div class="field">
+                <label for="tipo-traslado">Vehículo de Traslado</label>
+                <select id="tipo-traslado">
+                  <option value="ninguno">Sin traslado</option>
+                  <option value="oficial">Vehículo Oficial</option>
+                  <option value="particular">Vehículo Particular</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="stats-operaciones-wrap">
+              <div class="field">
+                <label for="num-rescatadas">Personas Rescatadas</label>
+                <input type="number" id="num-rescatadas" min="0" value="0">
+              </div>
+              <div class="field">
+                <label for="num-hectareas">Hectáreas Afectadas</label>
+                <input type="number" id="num-hectareas" min="0" step="0.1" value="0">
+              </div>
+            </div>
+
+            <div class="field hidden" id="stats-educacion-wrap">
+              <label for="num-capacitadas">Personas Capacitadas</label>
+              <input type="number" id="num-capacitadas" min="0" value="0">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="afectaciones">Afectaciones</label>
+            <input type="text" id="afectaciones" name="afectaciones" placeholder="Ej: DERRAPE DE MOTO" list="afectaciones-list">
+            <datalist id="afectaciones-list">
+              <option value="DERRAPE DE MOTO"></option>
+              <option value="ARROLLAMIENTO POR MOTO"></option>
+              <option value="COLISION DE VEHICULO"></option>
+              <option value="LESIONADO POR TRAUMATISMO"></option>
+              <option value="SIN LESIONADOS"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <label for="accion-tomada">Acción Tomada</label>
+            <input type="text" id="accion-tomada" name="accionTomada" value="ENVIO DE UNIDAD" list="acciones-list">
+            <datalist id="acciones-list">
+              <option value="ENVIO DE UNIDAD"></option>
+              <option value="ENVIO DE UNIDAD Y AMBULANCIA"></option>
+              <option value="ATENCION PREHOSPITALARIA Y TRASLADO"></option>
+              <option value="INSPECCION Y EVALUACION"></option>
+              <option value="CONTROL Y EXTINCION"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <label for="observaciones">Observaciones <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="observaciones" name="observaciones" rows="4" placeholder="DESCRIPCIÓN DETALLADA DEL HECHO, LESIONADOS, EDADES, TRASLADOS..." required></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="comisiones">Comisiones</label>
+              <input type="text" id="comisiones" name="comisiones" placeholder="BOMBEROS SAN ANTONIO" list="comisiones-list" required>
+              <datalist id="comisiones-list">
+                <option value="BOMBEROS SAN ANTONIO"></option>
+                <option value="BOMBEROS AYACUCHO"></option>
+                <option value="BOMBEROS SAN CRISTOBAL"></option>
+                <option value="PROTECCION CIVIL TACHIRA"></option>
+                <option value="PNB TRANSITO"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="estatus">Estatus</label>
+              <input type="text" id="estatus" name="estatus" value="CULMINADO" list="estatus-list" required>
+              <datalist id="estatus-list">
+                <option value="CULMINADO"></option>
+                <option value="EN PROCESO"></option>
+                <option value="PENDIENTE"></option>
+                <option value="ATENDIDO"></option>
+              </datalist>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Registro Fotográfico</legend>
+          <div class="field">
+            <label for="imagen-input">Imagen del evento</label>
+            <div class="image-dropzone" id="image-dropzone">
+              <input type="file" id="imagen-input" accept="image/*">
+              <p class="dropzone-text">Selecciona una foto, arrástrala aquí o pega una captura con <kbd>Ctrl+V</kbd></p>
+              <div id="image-preview-mini" class="image-preview-mini hidden">
+                <img id="image-preview-thumb" alt="Vista previa de la fotografía cargada">
+                <button type="button" id="btn-remove-image" class="btn btn-danger btn-sm">Quitar imagen (usar SIN REGISTRO)</button>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
+
+        <div class="form-actions">
+          <button type="submit" id="btn-submit-table" class="btn btn-primary btn-block">
+            + Agregar tabla al reporte
+          </button>
+          <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-block hidden">
+            Cancelar edición
+          </button>
+          <button type="button" id="btn-clear-form" class="btn btn-ghost btn-block">
+            Limpiar campos
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Panel derecho: Vista previa del documento -->
+    <section class="preview-panel" aria-label="Vista previa del documento">
+      <div class="preview-toolbar no-print">
+        <div class="view-tabs" role="tablist" aria-label="Modo de visualización">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-view="all">Completa (Resumen + Tablas)</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-view="tables">Solo Tablas</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-view="summary">Solo Resumen</button>
+        </div>
+
+        <div class="preview-toolbar-actions">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="group-by-proc" checked>
+            Agrupar por procedimiento
+          </label>
+          <span class="preview-stats" id="table-count-label">0 tablas</span>
+          <button type="button" id="btn-copy-summary" class="btn btn-secondary btn-sm">Copiar Resumen</button>
+          <button type="button" id="btn-load-demo" class="btn btn-ghost btn-sm">Cargar ejemplo</button>
+          <button type="button" id="btn-clear-all" class="btn btn-danger-ghost btn-sm">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="summary-period-bar no-print" id="summary-period-bar">
+        <span class="period-label">Periodo del Resumen:</span>
+        <label>Del <input type="text" id="stat-day-from" value="08" maxlength="2" class="mini-input"></label>
+        <label>al <input type="text" id="stat-day-to" value="10" maxlength="2" class="mini-input"></label>
+        <label>de <input type="text" id="stat-month" value="AGOSTO" class="med-input"></label>
+        <label>del <input type="text" id="stat-year" value="2026" maxlength="4" class="mini-input-year"></label>
+        <label>- <input type="text" id="stat-shift" value="24 HORAS" class="med-input"></label>
+      </div>
+
+      <div class="document-sheet" id="document-sheet">
+        <div class="doc-institutional-header" id="doc-institutional-header">
+          <img src="logo-pc-tachira.jpg" alt="Escudo Protección Civil Táchira" class="doc-logo" width="68" height="68">
+          <div class="doc-institutional-text">
+            <strong>PROTECCIÓN CIVIL Y ADMINISTRACIÓN DE DESASTRES</strong>
+            <span>REDAN LOS ANDES — ZOEDAN TÁCHIRA</span>
+          </div>
+        </div>
+
+        <section id="summary-section" class="summary-section">
+          <pre id="summary-output" class="summary-output"></pre>
+        </section>
+
+        <div id="tables-section">
+          <div class="doc-header-title-wrap" id="doc-title-preview-wrap">
+            <span class="doc-header-title" id="doc-title-preview">MUNICIPALES</span>
+          </div>
+
+          <div id="tables-container" class="tables-container">
+            <!-- Aquí se renderizan las tablas agregadas y la vista previa en vivo -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm-clear-dialog" closedby="any">
+    <form method="dialog" class="dialog-box">
+      <h3>¿Vaciar todas las tablas del reporte?</h3>
+      <p>Se eliminarán todas las tablas agregadas actualmente en este documento. Esta acción no se puede deshacer.</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-secondary">Cancelar</button>
+        <button value="confirm" class="btn btn-danger">Sí, vaciar reporte</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
