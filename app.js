@@ -2,15 +2,21 @@
   const STORAGE_KEY = "zoedan_report_generator_v1";
   const THEME_STORAGE_KEY = "zoedan_theme_v1";
 
+  function getTodayPeriod() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0");
+    return {
+      dayFrom: dd,
+      dayTo: dd,
+      month: window.MONTHS_ES[now.getMonth()],
+      year: String(now.getFullYear()),
+      shift: "24 HORAS"
+    };
+  }
+
   const state = {
     docTitle: "MUNICIPALES",
-    period: {
-      dayFrom: "08",
-      dayTo: "10",
-      month: "AGOSTO",
-      year: "2026",
-      shift: "24 HORAS"
-    },
+    period: getTodayPeriod(),
     viewMode: "all", // "all" | "tables" | "summary"
     groupByProcedure: true,
     showDocLogo: true,
@@ -982,9 +988,11 @@
       if (parsed.showDocLogo !== undefined) state.showDocLogo = Boolean(parsed.showDocLogo);
       if (parsed.signerName !== undefined) state.signerName = parsed.signerName;
       if (parsed.signerRole !== undefined) state.signerRole = parsed.signerRole;
-      if (parsed.period) state.period = { ...state.period, ...parsed.period };
-      if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
       if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
+      if (parsed.period && state.reports.length > 0) {
+        state.period = { ...state.period, ...parsed.period };
+      }
+      if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
     } catch {
       // Ignore corrupt storage
     }
@@ -1301,6 +1309,16 @@
 
     document.getElementById("btn-today").addEventListener("click", setTodayDate);
     document.getElementById("btn-now").addEventListener("click", setCurrentTime);
+    document.getElementById("btn-period-today").addEventListener("click", () => {
+      state.period = getTodayPeriod();
+      dayFromInput.value = state.period.dayFrom;
+      dayToInput.value = state.period.dayTo;
+      monthInput.value = state.period.month;
+      yearInput.value = state.period.year;
+      shiftInput.value = state.period.shift;
+      saveState();
+      renderDocument();
+    });
 
     imageInput.addEventListener("change", (e) => {
       if (e.target.files?.[0]) processImageFile(e.target.files[0]);
