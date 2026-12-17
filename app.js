@@ -4,12 +4,19 @@
 
   function getTodayPeriod() {
     const now = new Date();
-    const dd = String(now.getDate()).padStart(2, "0");
+    // La guardia de 24 horas inicia a las 07:00 HLV y culmina a las 07:00 HLV del día siguiente
+    const shiftStart = new Date(now);
+    if (now.getHours() < 7) {
+      shiftStart.setDate(shiftStart.getDate() - 1);
+    }
+    const shiftEnd = new Date(shiftStart);
+    shiftEnd.setDate(shiftEnd.getDate() + 1);
+
     return {
-      dayFrom: dd,
-      dayTo: dd,
-      month: window.MONTHS_ES[now.getMonth()],
-      year: String(now.getFullYear()),
+      dayFrom: String(shiftStart.getDate()).padStart(2, "0"),
+      dayTo: String(shiftEnd.getDate()).padStart(2, "0"),
+      month: window.MONTHS_ES[shiftStart.getMonth()],
+      year: String(shiftStart.getFullYear()),
       shift: "24 HORAS"
     };
   }
