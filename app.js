@@ -186,6 +186,11 @@
     return String(num).padStart(2, "0");
   }
 
+  function pad3(n) {
+    const num = Math.max(1, Math.round(Number(n) || 1));
+    return String(num).padStart(3, "0");
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -573,9 +578,10 @@
     return lines.join("\n");
   }
 
-  function buildTableHtml(rep, forWord = false) {
+  function buildTableHtml(rep, forWord = false, consecutiveNumber = 1) {
     const isEstadal = rep.nivelTabla === "estadal";
     const bannerColor = isEstadal ? "#ed7d31" : "#00b0f0";
+    const grupoConsecutivo = `${rep.grupo} /${pad3(consecutiveNumber)}`;
     const imgHtml = rep.imagen
       ? `<img src="${rep.imagen}" alt="Registro fotográfico del evento" ${forWord ? 'width="320" style="max-width:320px; max-height:210px; display:block; margin:0 auto;"' : ""}>`
       : `<strong>SIN REGISTRO</strong>`;
@@ -592,7 +598,7 @@
             <td style="${tdBase} font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
             <td style="${tdBase} font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
             <td style="${tdBase} font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
-            <td style="${tdBase} font-weight:bold;">${escapeHtml(rep.grupo)}</td>
+            <td style="${tdBase} font-weight:bold;">${escapeHtml(grupoConsecutivo)}</td>
           </tr>
           <tr>
             <td style="${tdBase} font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
@@ -652,7 +658,7 @@
             <td class="meta-cell">FECHA: ${escapeHtml(rep.fecha)}</td>
             <td class="meta-cell">HORA: ${escapeHtml(rep.hora)}</td>
             <td class="meta-cell">ESTADO: ${escapeHtml(rep.estado)}</td>
-            <td class="meta-cell">${escapeHtml(rep.grupo)}</td>
+            <td class="meta-cell">${escapeHtml(grupoConsecutivo)}</td>
           </tr>
           <tr>
             <td class="meta-cell">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
@@ -771,7 +777,7 @@
               <button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="${rep.id}">Eliminar</button>
             </div>
           </div>
-          ${buildTableHtml(rep, false)}
+          ${buildTableHtml(rep, false, originalIndex + 1)}
         `;
         tablesContainer.appendChild(block);
       });
@@ -786,7 +792,7 @@
         <div class="report-block-controls">
           <span class="report-block-tag">Vista previa en vivo (borrador actual — pulsa "Agregar tabla al reporte" para incluirla y sumarla)</span>
         </div>
-        ${buildTableHtml(draft, false)}
+        ${buildTableHtml(draft, false, state.reports.length + 1)}
       `;
       tablesContainer.appendChild(draftBlock);
     } else if (state.reports.length === 0) {
@@ -1036,7 +1042,7 @@
           const gHead = g.title
             ? `<p style="font-family:Arial,sans-serif; font-size:11pt; font-weight:bold; background-color:#e0f2fe; border-left:4px solid #00b0f0; padding:4pt 8pt; margin:12pt 0 6pt 0;">${escapeHtml(g.title)} (${g.items.length})</p>`
             : "";
-          return gHead + g.items.map(({ rep }) => buildTableHtml(rep, true)).join("");
+          return gHead + g.items.map(({ rep, originalIndex }) => buildTableHtml(rep, true, originalIndex + 1)).join("");
         }).join("")
       : "";
 
