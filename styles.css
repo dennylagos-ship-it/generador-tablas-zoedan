@@ -84,13 +84,15 @@
   color: var(--text-main);
 }
 
-.btn-header-theme {
+.app-header .btn-header-theme {
+  background: #1e293b;
   color: #f8fafc;
   border-color: #475569;
 }
 
-.btn-header-theme:hover {
-  background: #1e293b;
+.app-header .btn-header-theme:hover {
+  background: #334155;
+  color: #ffffff;
 }
 
 *,
