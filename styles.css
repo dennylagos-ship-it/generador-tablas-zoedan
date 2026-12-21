@@ -445,11 +445,71 @@ kbd {
   gap: 0.5rem;
 }
 
-.image-preview-mini img {
-  max-block-size: 140px;
-  max-inline-size: 100%;
-  border-radius: 4px;
+.image-thumbs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  inline-size: 100%;
+}
+
+.thumb-item {
+  position: relative;
   border: 1px solid var(--border-color);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.thumb-item img {
+  display: block;
+  inline-size: 100%;
+  block-size: 76px;
+  object-fit: cover;
+}
+
+.thumb-remove-btn {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(220, 38, 38, 0.9);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.incident-table .image-grid {
+  display: grid;
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+
+.incident-table .image-grid.cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.incident-table .image-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.incident-table .image-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.incident-table .image-cell img {
+  display: block;
+  margin-inline: auto;
+  max-inline-size: 100%;
+  max-block-size: 195px;
   object-fit: contain;
 }
 
@@ -786,14 +846,6 @@ kbd {
   text-align: center;
   vertical-align: middle;
   padding: 6px;
-}
-
-.incident-table .image-cell img {
-  display: block;
-  margin-inline: auto;
-  max-inline-size: 100%;
-  max-block-size: 210px;
-  object-fit: contain;
 }
 
 .empty-state {

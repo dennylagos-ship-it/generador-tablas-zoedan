@@ -33,7 +33,7 @@
     drafts: [],
     editingId: null,
     editingSource: null, // "report" | "draft" | null
-    currentImageDataUrl: null
+    currentImages: []
   };
 
   // DOM References
@@ -91,7 +91,8 @@
   const imageInput = document.getElementById("imagen-input");
   const imageDropzone = document.getElementById("image-dropzone");
   const imagePreviewMini = document.getElementById("image-preview-mini");
-  const imagePreviewThumb = document.getElementById("image-preview-thumb");
+  const imageThumbsGrid = document.getElementById("image-thumbs-grid");
+  const imageCountLabel = document.getElementById("image-count-label");
   const btnRemoveImage = document.getElementById("btn-remove-image");
 
   const btnSubmitTable = document.getElementById("btn-submit-table");
@@ -328,7 +329,7 @@
       observaciones: up(document.getElementById("observaciones").value),
       comisiones: up(document.getElementById("comisiones").value),
       estatus: up(document.getElementById("estatus").value) || "CULMINADO",
-      imagen: state.currentImageDataUrl || null,
+      imagenes: [...state.currentImages],
       stats: {
         lesionados: Math.max(0, Number(numLesionadosInput.value) || 0),
         fallecidos: Math.max(0, Number(numFallecidosInput.value) || 0),
@@ -600,13 +601,36 @@
     return lines.join("\n");
   }
 
+  function getReportImages(rep) {
+    if (Array.isArray(rep.imagenes)) return rep.imagenes.filter(Boolean);
+    if (rep.imagen) return [rep.imagen];
+    return [];
+  }
+
   function buildTableHtml(rep, forWord = false, consecutiveNumber = 1) {
     const isEstadal = rep.nivelTabla === "estadal";
     const bannerColor = isEstadal ? "#ed7d31" : "#00b0f0";
     const grupoConsecutivo = `${rep.grupo} /${pad3(consecutiveNumber)}`;
-    const imgHtml = rep.imagen
-      ? `<img src="${rep.imagen}" alt="Registro fotográfico del evento" ${forWord ? 'width="320" style="max-width:320px; max-height:210px; display:block; margin:0 auto;"' : ""}>`
-      : `<strong>SIN REGISTRO</strong>`;
+    const imgs = getReportImages(rep);
+
+    let imgHtml = `<strong>SIN REGISTRO</strong>`;
+    if (imgs.length > 0) {
+      if (forWord) {
+        const w = imgs.length === 1 ? 300 : imgs.length === 2 ? 210 : 145;
+        const cells = imgs
+          .map(
+            (src) =>
+              `<td style="border:none; padding:2px; text-align:center; vertical-align:middle;"><img src="${src}" width="${w}" style="max-width:${w}px; max-height:190px; display:block; margin:0 auto;" alt="Registro fotográfico"></td>`
+          )
+          .join("");
+        imgHtml = `<table style="width:100%; border-collapse:collapse; border:none;"><tr>${cells}</tr></table>`;
+      } else {
+        const tags = imgs
+          .map((src, i) => `<img src="${src}" alt="Registro fotográfico ${i + 1}">`)
+          .join("");
+        imgHtml = `<div class="image-grid cols-${imgs.length}">${tags}</div>`;
+      }
+    }
 
     if (forWord) {
       const tdBase = "border:1px solid #000000; padding:3px 6px; font-family:Arial,sans-serif; font-size:9pt; vertical-align:middle; text-transform:uppercase;";
@@ -862,7 +886,7 @@
       document.getElementById("municipio").value.trim() ||
       document.getElementById("observaciones").value.trim() ||
       document.getElementById("comisiones").value.trim() ||
-      state.currentImageDataUrl
+      state.currentImages.length > 0
     );
   }
 
@@ -880,10 +904,32 @@
     }
   }
 
+  function renderImageThumbs() {
+    const count = state.currentImages.length;
+    imageCountLabel.textContent = `${count} / 3`;
+    if (count === 0) {
+      imageThumbsGrid.innerHTML = "";
+      imagePreviewMini.classList.add("hidden");
+      return;
+    }
+
+    imagePreviewMini.classList.remove("hidden");
+    imageThumbsGrid.innerHTML = "";
+    state.currentImages.forEach((src, idx) => {
+      const item = document.createElement("div");
+      item.className = "thumb-item";
+      item.innerHTML = `
+        <img src="${src}" alt="Fotografía ${idx + 1}">
+        <button type="button" class="thumb-remove-btn" data-img-idx="${idx}" title="Quitar foto ${idx + 1}" aria-label="Quitar foto ${idx + 1}">&times;</button>
+      `;
+      imageThumbsGrid.appendChild(item);
+    });
+  }
+
   function resetFormToNew() {
     state.editingId = null;
     state.editingSource = null;
-    state.currentImageDataUrl = null;
+    state.currentImages = [];
     editingBadge.classList.add("hidden");
     btnCancelEdit.classList.add("hidden");
     btnSubmitTable.textContent = "+ Agregar tabla al reporte";
@@ -906,7 +952,7 @@
     numHectareasInput.value = "0";
     numCapacitadasInput.value = "0";
     imageInput.value = "";
-    imagePreviewMini.classList.add("hidden");
+    renderImageThumbs();
     updateContextualStatsFields();
     renderDocument();
   }
@@ -914,7 +960,7 @@
   function loadReportIntoForm(rep, source = "report") {
     state.editingId = rep.id;
     state.editingSource = source;
-    state.currentImageDataUrl = rep.imagen || null;
+    state.currentImages = getReportImages(rep);
     editingBadge.textContent = source === "draft" ? "Editando borrador" : "Editando tabla";
     editingBadge.classList.remove("hidden");
     btnCancelEdit.classList.remove("hidden");
@@ -971,43 +1017,54 @@
     numHectareasInput.value = st.hectareas ?? 0;
     numCapacitadasInput.value = st.capacitadas ?? 0;
 
-    if (state.currentImageDataUrl) {
-      imagePreviewThumb.src = state.currentImageDataUrl;
-      imagePreviewMini.classList.remove("hidden");
-    } else {
-      imagePreviewMini.classList.add("hidden");
-    }
+    renderImageThumbs();
 
     updateContextualStatsFields();
     renderDocument();
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // Image handling with resize/compression for clean storage & Word export
-  function processImageFile(file) {
-    if (!file || !file.type.startsWith("image/")) {
-      showStatus("Por favor selecciona un archivo de imagen válido.", true);
+  // Image handling with resize/compression (supports up to 3 images per procedure)
+  function processImageFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith("image/"));
+    if (files.length === 0) {
+      showStatus("Por favor selecciona archivos de imagen válidos.", true);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 900;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        state.currentImageDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        imagePreviewThumb.src = state.currentImageDataUrl;
-        imagePreviewMini.classList.remove("hidden");
-        updateDraftPreview();
+
+    const available = 3 - state.currentImages.length;
+    if (available <= 0) {
+      showStatus("Ya tienes el máximo de 3 imágenes en esta ficha. Quita alguna para agregar otra.", true);
+      return;
+    }
+
+    const toProcess = files.slice(0, available);
+    if (files.length > available) {
+      showStatus(`Solo se agregaron ${available} imagen(es) para no exceder el máximo de 3 por ficha.`, true);
+    }
+
+    toProcess.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (state.currentImages.length < 3) {
+            state.currentImages.push(canvas.toDataURL("image/jpeg", 0.78));
+            renderImageThumbs();
+            updateDraftPreview();
+          }
+        };
+        img.src = e.target.result;
       };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    });
   }
 
   function saveState() {
@@ -1398,7 +1455,8 @@
     });
 
     imageInput.addEventListener("change", (e) => {
-      if (e.target.files?.[0]) processImageFile(e.target.files[0]);
+      if (e.target.files?.length) processImageFiles(e.target.files);
+      imageInput.value = "";
     });
 
     imageDropzone.addEventListener("dragover", (e) => {
@@ -1409,25 +1467,37 @@
     imageDropzone.addEventListener("drop", (e) => {
       e.preventDefault();
       imageDropzone.classList.remove("drag-over");
-      if (e.dataTransfer?.files?.[0]) processImageFile(e.dataTransfer.files[0]);
+      if (e.dataTransfer?.files?.length) processImageFiles(e.dataTransfer.files);
     });
 
     document.addEventListener("paste", (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pastedImages = [];
       for (const item of items) {
         if (item.type.startsWith("image/")) {
           const file = item.getAsFile();
-          if (file) processImageFile(file);
-          break;
+          if (file) pastedImages.push(file);
         }
+      }
+      if (pastedImages.length > 0) processImageFiles(pastedImages);
+    });
+
+    imageThumbsGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-img-idx]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.imgIdx);
+      if (!Number.isNaN(idx)) {
+        state.currentImages.splice(idx, 1);
+        renderImageThumbs();
+        updateDraftPreview();
       }
     });
 
     btnRemoveImage.addEventListener("click", () => {
-      state.currentImageDataUrl = null;
+      state.currentImages = [];
       imageInput.value = "";
-      imagePreviewMini.classList.add("hidden");
+      renderImageThumbs();
       updateDraftPreview();
     });
 
