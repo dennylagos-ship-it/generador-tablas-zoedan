@@ -1281,6 +1281,23 @@
 
   // Event Listeners
   function bindEvents() {
+    // Convierte automáticamente a MAYÚSCULAS todo texto escrito o pegado en inputs/textareas
+    document.addEventListener("input", (e) => {
+      const el = e.target;
+      if (!el || (el.tagName !== "TEXTAREA" && !(el.tagName === "INPUT" && (el.type === "text" || el.type === "tel")))) {
+        return;
+      }
+      const upper = el.value.toUpperCase();
+      if (el.value !== upper) {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = upper;
+        if (typeof start === "number" && typeof end === "number") {
+          el.setSelectionRange(start, end);
+        }
+      }
+    });
+
     docTitleInput.addEventListener("input", () => {
       state.docTitle = docTitleInput.value;
       saveState();
