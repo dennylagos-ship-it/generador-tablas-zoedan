@@ -409,10 +409,7 @@
           medTotalProcedimientos += 1;
           medTotalPersonasAtendidas += aten;
         }
-        if (st.tipoTraslado === "unidad_propia") {
-          if (!item.isTransfer) addCount("med_traslado", 1);
-          medPersonasTraslados += aten;
-        } else if (item.isTransfer) {
+        if (item.isTransfer) {
           medPersonasTraslados += aten;
         }
         if (item.isLocalCare) medPersonasLocales += aten;
