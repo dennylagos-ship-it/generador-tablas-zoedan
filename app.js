@@ -30,7 +30,9 @@
     signerName: "",
     signerRole: "AUXILIAR DE OPERACIONES Y COMUNICACIONES",
     reports: [],
+    drafts: [],
     editingId: null,
+    editingSource: null, // "report" | "draft" | null
     currentImageDataUrl: null
   };
 
@@ -93,7 +95,10 @@
   const btnRemoveImage = document.getElementById("btn-remove-image");
 
   const btnSubmitTable = document.getElementById("btn-submit-table");
+  const btnSaveDraft = document.getElementById("btn-save-draft");
   const btnCancelEdit = document.getElementById("btn-cancel-edit");
+  const draftsList = document.getElementById("drafts-list");
+  const draftsCountBadge = document.getElementById("drafts-count-badge");
   const btnClearForm = document.getElementById("btn-clear-form");
   const btnClearAll = document.getElementById("btn-clear-all");
   const btnLoadDemo = document.getElementById("btn-load-demo");
@@ -743,6 +748,33 @@
     return result;
   }
 
+  function renderDraftsList() {
+    draftsCountBadge.textContent = String(state.drafts.length);
+    if (state.drafts.length === 0) {
+      draftsList.innerHTML = `<p class="drafts-empty">No hay procedimientos en borrador.</p>`;
+      return;
+    }
+
+    draftsList.innerHTML = "";
+    state.drafts.forEach((d, idx) => {
+      const card = document.createElement("div");
+      card.className = "draft-item";
+      const label = d.tipoEvento || "SIN TIPO DEFINIDO";
+      const mun = d.municipio ? ` • ${d.municipio}` : "";
+      const hora = d.hora ? ` • ${d.hora}` : "";
+      card.innerHTML = `
+        <div class="draft-item-title">Borrador #${idx + 1}: ${escapeHtml(label)}</div>
+        <div class="draft-item-meta">${escapeHtml(d.estatus || "EN PROCESO")}${escapeHtml(mun)}${escapeHtml(hora)}</div>
+        <div class="draft-item-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-draft-action="edit" data-id="${d.id}">Continuar / Editar</button>
+          <button type="button" class="btn btn-primary btn-sm" data-draft-action="finalize" data-id="${d.id}">Culminar y Agregar</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" data-draft-action="delete" data-id="${d.id}">Eliminar</button>
+        </div>
+      `;
+      draftsList.appendChild(card);
+    });
+  }
+
   function renderDocument() {
     // Institutional logo & signature
     docInstitutionalHeader.classList.toggle("hidden", !state.showDocLogo);
@@ -848,10 +880,12 @@
 
   function resetFormToNew() {
     state.editingId = null;
+    state.editingSource = null;
     state.currentImageDataUrl = null;
     editingBadge.classList.add("hidden");
     btnCancelEdit.classList.add("hidden");
     btnSubmitTable.textContent = "+ Agregar tabla al reporte";
+    btnSaveDraft.textContent = "Guardar en Borrador (En curso)";
 
     document.getElementById("municipio").value = "";
     updateParroquiasByMunicipio("");
@@ -875,12 +909,15 @@
     renderDocument();
   }
 
-  function loadReportIntoForm(rep) {
+  function loadReportIntoForm(rep, source = "report") {
     state.editingId = rep.id;
+    state.editingSource = source;
     state.currentImageDataUrl = rep.imagen || null;
+    editingBadge.textContent = source === "draft" ? "Editando borrador" : "Editando tabla";
     editingBadge.classList.remove("hidden");
     btnCancelEdit.classList.remove("hidden");
-    btnSubmitTable.textContent = "Guardar cambios en la tabla";
+    btnSubmitTable.textContent = source === "draft" ? "Culminar y agregar al reporte" : "Guardar cambios en la tabla";
+    btnSaveDraft.textContent = source === "draft" ? "Actualizar borrador" : "Guardar en Borrador (En curso)";
 
     const nivelRadio = form.querySelector(`input[name="nivel-tabla"][value="${rep.nivelTabla === "estadal" ? "estadal" : "municipal"}"]`);
     if (nivelRadio) nivelRadio.checked = true;
@@ -980,7 +1017,8 @@
         signerRole: state.signerRole,
         period: state.period,
         groupByProcedure: state.groupByProcedure,
-        reports: state.reports
+        reports: state.reports,
+        drafts: state.drafts
       }));
     } catch {
       showStatus("Memoria local llena: las tablas actuales siguen activas en pantalla.", true);
@@ -997,6 +1035,7 @@
       if (parsed.signerName !== undefined) state.signerName = parsed.signerName;
       if (parsed.signerRole !== undefined) state.signerRole = parsed.signerRole;
       if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
+      if (Array.isArray(parsed.drafts)) state.drafts = parsed.drafts;
       if (parsed.period && state.reports.length > 0) {
         state.period = { ...state.period, ...parsed.period };
       }
@@ -1383,17 +1422,80 @@
       }
 
       const payload = readFormPayload();
-      if (state.editingId) {
+      if (state.editingId && state.editingSource === "report") {
         const idx = state.reports.findIndex((r) => r.id === state.editingId);
         if (idx !== -1) state.reports[idx] = payload;
         showStatus("Tabla actualizada y estadísticas recalculadas.");
       } else {
+        if (state.editingId && state.editingSource === "draft") {
+          state.drafts = state.drafts.filter((d) => d.id !== state.editingId);
+        }
         state.reports.push(payload);
         showStatus("Tabla agregada y sumada automáticamente.");
       }
 
       saveState();
+      renderDraftsList();
       resetFormToNew();
+    });
+
+    btnSaveDraft.addEventListener("click", () => {
+      if (!hasAnyDraftInput()) {
+        showStatus("Ingresa al menos el tipo de evento, municipio, comisiones u observaciones para guardar el borrador.", true);
+        return;
+      }
+
+      const payload = readFormPayload();
+      if (!payload.estatus || payload.estatus === "CULMINADO") {
+        payload.estatus = state.editingSource === "draft" ? payload.estatus : "EN PROCESO";
+      }
+
+      if (state.editingId && state.editingSource === "draft") {
+        const idx = state.drafts.findIndex((d) => d.id === state.editingId);
+        if (idx !== -1) state.drafts[idx] = payload;
+        showStatus("Borrador actualizado.");
+      } else {
+        state.drafts.push(payload);
+        showStatus("Procedimiento guardado en borrador (aún no se suma al reporte).");
+      }
+
+      saveState();
+      renderDraftsList();
+      resetFormToNew();
+    });
+
+    draftsList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-draft-action]");
+      if (!btn) return;
+      const { draftAction, id } = btn.dataset;
+      const idx = state.drafts.findIndex((d) => d.id === id);
+      if (idx === -1) return;
+
+      if (draftAction === "edit") {
+        loadReportIntoForm(state.drafts[idx], "draft");
+      } else if (draftAction === "delete") {
+        state.drafts.splice(idx, 1);
+        if (state.editingId === id) resetFormToNew();
+        saveState();
+        renderDraftsList();
+      } else if (draftAction === "finalize") {
+        loadReportIntoForm(state.drafts[idx], "draft");
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          const firstInvalid = form.querySelector(":invalid");
+          if (firstInvalid) firstInvalid.focus();
+          showStatus("Completa los campos obligatorios marcados para culminar este procedimiento.", true);
+          return;
+        }
+        const finalized = readFormPayload();
+        if (finalized.estatus === "EN PROCESO") finalized.estatus = "CULMINADO";
+        state.drafts.splice(idx, 1);
+        state.reports.push(finalized);
+        saveState();
+        renderDraftsList();
+        resetFormToNew();
+        showStatus("Procedimiento culminado y agregado al reporte final.");
+      }
     });
 
     btnCancelEdit.addEventListener("click", resetFormToNew);
@@ -1483,5 +1585,6 @@
   updateTelefonoField();
   updateContextualStatsFields();
   bindEvents();
+  renderDraftsList();
   renderDocument();
 })();

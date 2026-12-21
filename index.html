@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261221-1">
+  <link rel="stylesheet" href="styles.css?v=20261221-2">
 </head>
 <body>
   <header class="app-header no-print">
@@ -312,6 +312,9 @@
           <button type="submit" id="btn-submit-table" class="btn btn-primary btn-block">
             + Agregar tabla al reporte
           </button>
+          <button type="button" id="btn-save-draft" class="btn btn-warning btn-block">
+            Guardar en Borrador (En curso)
+          </button>
           <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-block hidden">
             Cancelar edición
           </button>
@@ -320,6 +323,15 @@
           </button>
         </div>
       </form>
+
+      <section class="card drafts-card" id="drafts-section" aria-label="Procedimientos en borrador">
+        <div class="card-header">
+          <h2>Procedimientos en Borrador</h2>
+          <span class="badge" id="drafts-count-badge">0</span>
+        </div>
+        <p class="hint">Inicia aquí los procedimientos abiertos y pásalos al reporte final cuando culminen.</p>
+        <div id="drafts-list" class="drafts-list"></div>
+      </section>
     </aside>
 
     <!-- Panel derecho: Vista previa del documento -->
@@ -427,7 +439,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261221-1"></script>
-  <script src="app.js?v=20261221-1"></script>
+  <script src="data.js?v=20261221-2"></script>
+  <script src="app.js?v=20261221-2"></script>
 </body>
 </html>
