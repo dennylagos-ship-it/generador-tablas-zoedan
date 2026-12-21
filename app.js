@@ -79,14 +79,27 @@
   const statsMedicoWrap = document.getElementById("stats-medico-wrap");
   const statsOperacionesWrap = document.getElementById("stats-operaciones-wrap");
   const statsEducacionWrap = document.getElementById("stats-educacion-wrap");
+  const statsRiesgosWrap = document.getElementById("stats-riesgos-wrap");
+  const statsViviendasWrap = document.getElementById("stats-viviendas-wrap");
 
   const numLesionadosInput = document.getElementById("num-lesionados");
   const numFallecidosInput = document.getElementById("num-fallecidos");
+  const numTceLeveInput = document.getElementById("num-tce-leve");
+  const numTceModInput = document.getElementById("num-tce-mod");
+  const numTceSevInput = document.getElementById("num-tce-sev");
   const numAtendidasInput = document.getElementById("num-atendidas");
   const tipoTrasladoSelect = document.getElementById("tipo-traslado");
   const numRescatadasInput = document.getElementById("num-rescatadas");
   const numHectareasInput = document.getElementById("num-hectareas");
   const numCapacitadasInput = document.getElementById("num-capacitadas");
+  const grVivDesalojadasInput = document.getElementById("gr-viv-desalojadas");
+  const grPersAtendidasInput = document.getElementById("gr-pers-atendidas");
+  const grVivAfectacionesInput = document.getElementById("gr-viv-afectaciones");
+  const grVivParaDesalojarInput = document.getElementById("gr-viv-para-desalojar");
+  const grVivPeligroInput = document.getElementById("gr-viv-peligro");
+  const vivNumInput = document.getElementById("viv-num");
+  const vivFamiliasInput = document.getElementById("viv-familias");
+  const vivPersonasInput = document.getElementById("viv-personas");
 
   const imageInput = document.getElementById("imagen-input");
   const imageDropzone = document.getElementById("image-dropzone");
@@ -265,6 +278,8 @@
     statsMedicoWrap.classList.toggle("hidden", catId !== "medico_asistencial");
     statsOperacionesWrap.classList.toggle("hidden", catId !== "operaciones");
     statsEducacionWrap.classList.toggle("hidden", catId !== "educacion");
+    statsRiesgosWrap.classList.toggle("hidden", catId !== "gestion_riesgos");
+    statsViviendasWrap.classList.toggle("hidden", catId !== "afectacion_viviendas");
   }
 
   function getSelectedEventData() {
@@ -333,11 +348,22 @@
       stats: {
         lesionados: Math.max(0, Number(numLesionadosInput.value) || 0),
         fallecidos: Math.max(0, Number(numFallecidosInput.value) || 0),
+        tceLeve: Math.max(0, Number(numTceLeveInput.value) || 0),
+        tceMod: Math.max(0, Number(numTceModInput.value) || 0),
+        tceSev: Math.max(0, Number(numTceSevInput.value) || 0),
         atendidas: Math.max(0, Number(numAtendidasInput.value) || 0),
         tipoTraslado: tipoTrasladoSelect.value,
         rescatadas: Math.max(0, Number(numRescatadasInput.value) || 0),
         hectareas: Math.max(0, Number(numHectareasInput.value) || 0),
-        capacitadas: Math.max(0, Number(numCapacitadasInput.value) || 0)
+        capacitadas: Math.max(0, Number(numCapacitadasInput.value) || 0),
+        grVivDesalojadas: Math.max(0, Number(grVivDesalojadasInput.value) || 0),
+        grPersAtendidas: Math.max(0, Number(grPersAtendidasInput.value) || 0),
+        grVivAfectaciones: Math.max(0, Number(grVivAfectacionesInput.value) || 0),
+        grVivParaDesalojar: Math.max(0, Number(grVivParaDesalojarInput.value) || 0),
+        grVivPeligro: Math.max(0, Number(grVivPeligroInput.value) || 0),
+        vivNum: Math.max(0, Number(vivNumInput.value) || 0),
+        vivFamilias: Math.max(0, Number(vivFamiliasInput.value) || 0),
+        vivPersonas: Math.max(0, Number(vivPersonasInput.value) || 0)
       }
     };
   }
@@ -351,31 +377,55 @@
 
     let hvSinLesVeh = 0;
     let hvLesVeh = 0;
+    let hvFalVeh = 0;
     let hvSinLesMoto = 0;
     let hvLesMoto = 0;
+    let hvTceLeve = 0;
+    let hvTceMod = 0;
+    let hvTceSev = 0;
     let hvFalMoto = 0;
     let hvSinLesBici = 0;
-    let hvEvLesBici = 0;
-    let hvTotLesBici = 0;
+    let hvLesBici = 0;
     let hvTotVeh = 0;
     let hvTotMoto = 0;
     let hvTotBici = 0;
 
     let medPersonasTraslados = 0;
+    let medPersonasTrasladosCovid = 0;
+    let medMuestrasTrasladadas = 0;
+    let medPersonasTrasladosCovidOtros = 0;
     let medPersonasLocales = 0;
-    let medTotalEnfermeria = 0;
+    let medPersonasLocalesHV = 0;
+    let medPersonasLocalesCovid = 0;
+    let medPersonasEnfermeria = 0;
     let medTotalPersonasAtendidas = 0;
     let medTrasladoParticular = 0;
     let medTrasladoOficial = 0;
-    let medTotalProcedimientos = 0;
 
     let opPersonasRescatadas = 0;
     let opHectareas = 0;
-    let opTotalRescate = 0;
 
-    let grTotal = 0;
+    let grTotalInspecciones = 0;
+    let grVivDesalojadas = 0;
+    let grPersAtendidas = 0;
+    let grVivAfectaciones = 0;
+    let grVivParaDesalojar = 0;
+    let grVivPeligro = 0;
+
+    let vivAfectadas = 0;
+    let vivAfectadasFam = 0;
+    let vivAfectadasPers = 0;
+    let vivParcial = 0;
+    let vivParcialFam = 0;
+    let vivParcialPers = 0;
+    let vivTotal = 0;
+    let vivTotalFamDam = 0;
+    let vivTotalPersDam = 0;
+    let vivRiesgo = 0;
+    let vivRiesgoFam = 0;
+    let vivRiesgoPers = 0;
+
     let eduTotalCapacitadas = 0;
-    let eduTotal = 0;
 
     for (const rep of reports) {
       const item = ITEM_MAP.get(rep.eventId);
@@ -388,11 +438,15 @@
       if (item.categoryId === "hechos_viales") {
         const les = Number(st.lesionados) || 0;
         const fal = Number(st.fallecidos) || 0;
+        hvTceLeve += Number(st.tceLeve) || 0;
+        hvTceMod += Number(st.tceMod) || 0;
+        hvTceSev += Number(st.tceSev) || 0;
 
         if (item.group === "vehiculo") {
           hvTotVeh += 1;
           if (les === 0) hvSinLesVeh += 1;
           hvLesVeh += les;
+          hvFalVeh += fal;
         } else if (item.group === "moto") {
           hvTotMoto += 1;
           if (les === 0) hvSinLesMoto += 1;
@@ -401,36 +455,62 @@
         } else if (item.group === "bicicleta") {
           hvTotBici += 1;
           if (les === 0) hvSinLesBici += 1;
-          else hvEvLesBici += 1;
-          hvTotLesBici += les;
+          hvLesBici += les;
         }
       } else if (item.categoryId === "medico_asistencial") {
         const aten = Number(st.atendidas) || 0;
-        if (!item.isNonProcedure) {
-          medTotalProcedimientos += 1;
+        if (!item.isNonProcedure && !item.isNonAttendedCount && !item.isSampleTransfer) {
           medTotalPersonasAtendidas += aten;
         }
-        if (item.isTransfer) {
-          medPersonasTraslados += aten;
-        }
+        if (item.isTransfer) medPersonasTraslados += aten;
+        if (item.isTransferCovid) medPersonasTrasladosCovid += aten;
+        if (item.isSampleTransfer) medMuestrasTrasladadas += aten;
+        if (item.isTransferCovidOtros) medPersonasTrasladosCovidOtros += aten;
         if (item.isLocalCare) medPersonasLocales += aten;
-        if (item.isNursing) medTotalEnfermeria += aten;
+        if (item.isLocalCareHV) medPersonasLocalesHV += aten;
+        if (item.isLocalCareCovid) medPersonasLocalesCovid += aten;
+        if (item.isNursing) medPersonasEnfermeria += aten;
         if (st.tipoTraslado === "particular") medTrasladoParticular += 1;
         if (st.tipoTraslado === "oficial") medTrasladoOficial += 1;
       } else if (item.categoryId === "operaciones") {
-        opTotalRescate += 1;
         opPersonasRescatadas += Number(st.rescatadas) || 0;
         opHectareas += Number(st.hectareas) || 0;
       } else if (item.categoryId === "gestion_riesgos") {
-        grTotal += 1;
+        if (item.isInspection) grTotalInspecciones += 1;
+        grVivDesalojadas += Number(st.grVivDesalojadas) || 0;
+        grPersAtendidas += Number(st.grPersAtendidas) || 0;
+        grVivAfectaciones += Number(st.grVivAfectaciones) || 0;
+        grVivParaDesalojar += Number(st.grVivParaDesalojar) || 0;
+        grVivPeligro += Number(st.grVivPeligro) || 0;
+      } else if (item.categoryId === "afectacion_viviendas") {
+        const vN = Number(st.vivNum) || 0;
+        const vF = Number(st.vivFamilias) || 0;
+        const vP = Number(st.vivPersonas) || 0;
+        if (item.vivKind === "afectada") {
+          vivAfectadas += vN;
+          vivAfectadasFam += vF;
+          vivAfectadasPers += vP;
+        } else if (item.vivKind === "parcial") {
+          vivParcial += vN;
+          vivParcialFam += vF;
+          vivParcialPers += vP;
+        } else if (item.vivKind === "total") {
+          vivTotal += vN;
+          vivTotalFamDam += vF;
+          vivTotalPersDam += vP;
+        } else if (item.vivKind === "riesgo") {
+          vivRiesgo += vN;
+          vivRiesgoFam += vF;
+          vivRiesgoPers += vP;
+        }
       } else if (item.categoryId === "educacion") {
-        eduTotal += 1;
         eduTotalCapacitadas += Number(st.capacitadas) || 0;
       }
     }
 
     const hvTotSinLesionados = hvSinLesVeh + hvSinLesMoto + hvSinLesBici;
-    const hvTotLesionados = hvLesVeh + hvLesMoto + hvTotLesBici;
+    const hvTotLesionados = hvLesVeh + hvLesMoto + hvLesBici;
+    const hvTotFallecidos = hvFalVeh + hvFalMoto;
     const hvTotHechos = hvTotVeh + hvTotMoto + hvTotBici;
 
     const p = state.period;
@@ -452,43 +532,47 @@
     appendSection(
       [
         `---------------------------------------------------`,
-        `\t🚨 HECHOS VIALES🚨`,
+        `\t🚨 HECHOS VIALES 🚨`,
         `-------------------------------------------------`
       ],
       [
         ["🚗 VEHÍCULO CON VEHÍCULO", n("hv_veh_veh")],
         ["🚗 VEHÍCULO CON OBJETO FIJO", n("hv_veh_obj")],
         ["🚗 VOLCAMIENTO DE VEHÍCULO", n("hv_veh_volc")],
-        ["🚗 VEHÍCULO QUE SALE DE LA VIA", n("hv_veh_sal")],
-        ["🚗 VEHÍCULO QUE CHOCA CON SEMOVIENTE", n("hv_veh_sem")],
+        ["🚗 VEHÍCULO QUE SALE DE LA VÍA", n("hv_veh_sal")],
+        ["🚗 VEHICULO QUE CHOCA CON SEMOVIENTE", n("hv_veh_sem")],
         ["🚗 CAIDA DE VEHÍCULO", n("hv_veh_caida")],
         ["🚗 ARROLLAMIENTO POR VEHÍCULO", n("hv_veh_arr")],
-        ["⛑ HECHOS VIALES SIN LESIONADOS VEHÍCULO", hvSinLesVeh],
+        ["⛑ HECHOS VIALES SIN LESIONADOS VEHICULO", hvSinLesVeh],
         ["⛑ LESIONADOS EN HECHOS VIALES CON VEHÍCULO", hvLesVeh],
+        ["⛑ FALLECIDOS EN HECHOS VIALES CON VEHÍCULO", hvFalVeh],
         ["🏍 MOTO CON MOTO", n("hv_moto_moto")],
         ["🏍 MOTO CON VEHÍCULO", n("hv_moto_veh")],
         ["🏍 MOTO CON OBJETO FIJO", n("hv_moto_obj")],
-        ["🏍 CAIDA DE MOTO", n("hv_moto_caida")],
+        ["🏍 CAÍDA DE MOTO", n("hv_moto_caida")],
         ["🏍 ARROLLAMIENTO POR MOTO", n("hv_moto_arr")],
         ["🏍 MOTO CON BICICLETA", n("hv_moto_bici")],
         ["🏍 MOTO CON SEMOVIENTE (ESPECIFICAR)", n("hv_moto_sem")],
         ["🏍 MOTO QUE SALE DE LA VIA", n("hv_moto_sal")],
-        ["🏍 HECHOS VIALES SIN LESIONADOS POR MOTO", hvSinLesMoto],
+        ["🏍 HECHOS VIALES SIN LESIONADOS MOTO", hvSinLesMoto],
         ["🏍 LESIONADOS EN HECHOS VIALES CON MOTO", hvLesMoto],
-        ["🏍 FALLECIDOS EN HECHOS VIALES POR MOTO", hvFalMoto],
-        ["🚲 BICICLETA CON VEHÍCULO", n("hv_bici_veh")],
+        ["🏍 TRAUMATISMO CRANEO ENCEFALICO LEVE", hvTceLeve],
+        ["🏍 TRAUMATISMO CRANEO ENCEFALICO MODERADO", hvTceMod],
+        ["🏍 TRAUMATISMO CRANEO ENCEFALICO SEVERO", hvTceSev],
+        ["🏍 FALLECIDOS EN HECHOS VIALES CON MOTO", hvFalMoto],
+        ["🚲 BICICLETA CON VEHICULO", n("hv_bici_veh")],
         ["🚲 BICICLETA CON BICICLETA", n("hv_bici_bici")],
         ["🚲 BICICLETA CON MOTO", n("hv_bici_moto")],
         ["🚲 BICICLETA CON OBJETO FIJO", n("hv_bici_obj")],
-        ["🚲 CAIDA DE BICICLETA", n("hv_bici_caida")],
-        ["🚑 HECHOS VIALES SIN LESIONADOS CON BICICLETA", hvSinLesBici],
-        ["🚑 LESIONADOS EN HECHOS VIALES CON BICICLETA", hvEvLesBici],
-        ["🚑 TOTAL DE LESIONADOS EN HECHOS VIALES CON BICICLETA", hvTotLesBici],
+        ["🚲 CAÍDA DE BICICLETA", n("hv_bici_caida")],
+        ["🚑 HECHOS VIALES SIN LESIONADOS BICICLETA", hvSinLesBici],
+        ["🚑 LESIONADOS EN HECHOS VIALES CON BICICLETA", hvLesBici],
         ["🚑 TOTAL DE LESIONADOS POR HECHOS VIALES", hvTotLesionados],
+        ["🚨 TOTAL DE FALLECIDOS POR HECHOS VIALES", hvTotFallecidos],
         ["🚗 TOTAL DE HECHOS VIALES CON VEHÍCULO", hvTotVeh],
-        ["⛑ TOTAL HECHOS VIALES SIN LESIONADOS", hvTotSinLesionados],
+        ["⛑ TOTALES HECHOS VIALES SIN LESIONADOS", hvTotSinLesionados],
+        ["🚲 TOTAL HECHOS VIALES CON BICICLETA", hvTotBici],
         ["🏍 TOTAL DE HECHOS VIALES CON MOTO", hvTotMoto],
-        ["🚲 TOTAL DE HECHOS VIALES CON BICICLETA", hvTotBici],
         ["🚨 TOTAL HECHOS VIALES", hvTotHechos]
       ]
     );
@@ -496,104 +580,192 @@
     appendSection(
       [
         `--------------------------------------------------`,
-        `🚑SISTEMA INTEGRADO MEDICO ASISTENCIAL🚑`,
+        `🚑 SISTEMA INTEGRADO MEDICO ASISTENCIAL - SIMA 🚑`,
         `--------------------------------------------------`
       ],
       [
-        ["🏍 INTERVENCIÓN DE MOTOS DE SERVICIOS MÉDICOS", n("med_moto")],
-        ["🚨 EMERGENCIAS MEDICAS", n("med_emergencia")],
+        ["🏍 INTERVENCION DE MOTOS DE SERVICIOS MEDICOS", n("med_moto")],
+        ["🚨 EMERGENCIAS MÉDICAS", n("med_emergencia")],
         ["🚨 TRASLADOS", n("med_traslado")],
         ["🚑 PERSONAS TRASLADOS", medPersonasTraslados],
-        ["🚨 ATENCIÓNES LOCALES", n("med_at_local")],
-        ["⛑ PERSONAS ATENCIÓNES LOCALES", medPersonasLocales],
-        ["⛑ PREVENCIÓNES (POV)", n("med_pov")],
+        ["🚑 TRASLADOS PROTOCOLO COVID-19", n("med_traslado_covid")],
+        ["🚑 PERSONAS TRASLADOS PROTOCOLO COVID-19", medPersonasTrasladosCovid],
+        ["🧪 TRASLADOS DE MUESTRAS DE EXUDADO FARINGE", n("med_traslado_muestras")],
+        ["🧪 MUESTRAS DE EXUDADO FARINGE TRASLADADAS", medMuestrasTrasladadas],
+        ["🚑 TRASLADOS PROTOCOLO COVID-19 POR OTROS ORGANISMOS", n("med_traslado_covid_otros")],
+        ["🚑 PERSONAS TRASLADOS PROTOCOLO COVID-19 POR OTROS ORGANISMOS", medPersonasTrasladosCovidOtros],
+        ["🚨 ATENCIONES LOCALES", n("med_at_local")],
+        ["⛑ PERSONAS ATENCIONES LOCALES", medPersonasLocales],
+        ["⛑ PERSONAS ATENCIONES LOCALES EN HECHO VIAL", medPersonasLocalesHV],
+        ["🏥 ATENCIONES LOCALES COVID-19", n("med_at_local_covid")],
+        ["🏥 PERSONAS ATENCIONES LOCALES COVID-19", medPersonasLocalesCovid],
+        ["⛑ FALLECIDO EN PROCEDIMIENTO CON PROTOCOLO COVID-19", n("med_fallecido_covid")],
+        ["⛑ PREVENCIONES (POV)", n("med_pov")],
         ["⛑ ATENCIONES ENFERMERIA", n("med_enfermeria")],
-        ["⛑ TOTAL DE ATENCIONES EN ENFERMERIA", medTotalEnfermeria],
+        ["⛑ PERSONAS ATENCIONES ENFERMERIA", medPersonasEnfermeria],
         ["⛑ LESIONADO POR TRAUMATISMO", n("med_trauma")],
-        ["🚨 HERIDOS POR ARMA DE FUEGO", n("med_arma_fuego")],
-        ["🚨 HERIDOS POR ARMA BLANCA", n("med_arma_blanca")],
+        ["⛑ FALLECIDO POR TRAUMATISMO", n("med_fal_trauma")],
+        ["🔥 LESIONADO POR QUEMADURAS", n("med_quemaduras")],
+        ["🔥 FALLECIDO POR QUEMADURAS", n("med_fal_quemaduras")],
+        ["🚨 HERIDO POR ARMA DE FUEGO", n("med_arma_fuego")],
+        ["🚨 FALLECIDO POR ARMA DE FUEGO", n("med_fal_arma_fuego")],
+        ["🚨 HERIDO POR ARMA BLANCA", n("med_arma_blanca")],
+        ["🚨 FALLECIDO POR ARMA BLANCA", n("med_fal_arma_blanca")],
         ["👬 TOTAL DE PERSONAS ATENDIDAS", medTotalPersonasAtendidas],
         ["🚗 TRASLADADO VEHÍCULO PARTICULAR", medTrasladoParticular],
-        ["🚑 TRASLADO EN VEHÍCULO OFICIAL", medTrasladoOficial],
+        ["🚑 TRASLADADO VEHÍCULO OFICIAL", medTrasladoOficial],
         ["⛑ FALSA ALARMA", n("med_falsa_alarma")],
         ["⛑ NO ACEPTO EL SERVICIO", n("med_no_acepto")],
-        ["⛑ NO CONCRETADO", n("med_no_concretado")],
-        ["⛑ FALLECE ANTES DE LLEGAR LA UNIDAD", n("med_fallece_antes")],
         ["⛑ FALLECE DESPUES DE LLEGAR LA UNIDAD", n("med_fallece_despues")],
-        ["🚑 TOTAL PROCEDIMIENTOS SERVICIOS MÉDICOS", medTotalProcedimientos]
+        ["⛑ FALLECE ANTES DE LLEGAR LA UNIDAD", n("med_fallece_antes")],
+        ["⛑ NO CONCRETADO", n("med_no_concretado")],
+        ["⛑ INTENTO SUICIDIO", n("med_intento_suicidio")]
       ]
     );
 
     appendSection(
       [
         `---------------------------------------------------`,
-        `🚒 OPERACIONES Y COMUNICACIONES☎️`,
+        `🚒 OPERACIONES Y COMUNICACIONES ☎️`,
         `---------------------------------------------------`
       ],
       [
-        ["🚒 INTERVENCION RESCATE", n("op_rescate")],
-        ["🏍 INTERVENCIÓN MOTO DE OPERACIONES", n("op_moto")],
+        ["🚒 INTERVENCIÓN RESCATE", n("op_rescate")],
+        ["🏍 INTERVENCION DE MOTOS DE OPERACIONES", n("op_moto")],
         ["🌲 INSPECCIÓN POR PODA Y TALA DE ÁRBOL", n("op_insp_arbol")],
         ["🌲 PODA Y TALA DE ÁRBOL", n("op_poda_arbol")],
-        ["🏚️ INCENDIO DE ESTRUCTURA", n("op_inc_estructura")],
-        ["🚗 INCENDIO DE VEHÍCULO", n("op_inc_vehiculo")],
+        ["🏚️ INCENDIOS DE ESTRUCTURA", n("op_inc_estructura")],
+        ["🚗 INCENDIOS DE VEHÍCULO", n("op_inc_vehiculo")],
         ["🌾 INCENDIO DE VEGETACIÓN", n("op_inc_vegetacion")],
         ["🌾 HECTÁREAS AFECTADAS", opHectareas, true],
-        ["🥫 INCENDIO DE DESECHOS SOLIDOS", n("op_inc_desechos")],
+        ["🥫 INCENDIO DESECHOS SOLIDOS", n("op_inc_desechos")],
         ["🏠 INSPECCIÓN DE VIVIENDA", n("op_insp_vivienda")],
         ["👬 PERSONAS RESCATADAS", opPersonasRescatadas],
         ["🦅 RESCATE DE FAUNA", n("op_fauna")],
-        ["🐝 INSPECCIÓN DE HEMINOPTEROS", n("op_insp_heminopteros")],
-        ["🐝 REUBICACIÓN DE HEMINOPTEROS", n("op_reub_heminopteros")],
-        ["💦 INSPECCIÓN CUERPOS DE AGUA", n("op_cuerpos_agua")],
-        ["🚒 TOTAL PROCEDIMIENTOS RESCATE", opTotalRescate]
+        ["🧴 PROCEDIMIENTO DE DESINFECCIÓN COVID-19", n("op_desinfeccion_covid")],
+        ["🧴 PROCEDIMIENTO DE DESINFECCIÓN COVID-19 OTROS ORGANISMOS", n("op_desinfeccion_otros")],
+        ["☣️ PROCEDIMIENTO CON AGENTE NRBQ", n("op_nrbq")],
+        ["🚒 RECUPERACION DE CADAVERES", n("op_recup_cadaveres")],
+        ["🐝 INSPECCION DE HIMENOPTEROS", n("op_insp_himenopteros")],
+        ["🐝 REUBICACIÓN DE HIMENOPTEROS", n("op_reub_himenopteros")],
+        ["🔎 BÚSQUEDA PERSONA DESAPARECIDA", n("op_busqueda")],
+        ["💦 FALLECIDO POR INMERSIÓN", n("op_inmersion")],
+        ["💦 INSPECCIÓN DE CUERPOS DE AGUA", n("op_cuerpos_agua")],
+        ["⚡ APOYO DE GENERADOR ELECTRICO", n("op_generador")],
+        ["🚒 APOYO A OTRA UNIDAD", n("op_apoyo_unidad")],
+        ["💧 APOYO SUMINISTRO DE AGUA", n("op_suministro_agua")],
+        ["🛠️ APOYO VARIOS-MITIGACIÓN-ELIMINACIÓN", n("op_mitigacion")],
+        ["💦 APOYO CON BOMBA DE ACHIQUE", n("op_achique")],
+        ["💊 COORDINACION Y TRANSPORTE DE MEDICAMENTOS/INSUMOS", n("op_transp_med")]
       ]
     );
 
     appendSection(
       [
         `---------------------------------------------------`,
-        `⛑ ACTUACIÓN DIRECCIÓNES MUNICIPALES ⛑`,
-        `---------------------------------------------------`
-      ],
-      [["⛑ DIRECCIONES MUNICIPALES", n("dir_municipales")]]
-    );
-
-    appendSection(
-      [
-        `---------------------------------------------------`,
-        `🔎GESTION DE RIESGOS DESARROLLO🔎`,
+        `🤝 COORDINACIONES CON OTROS ORGANISMOS 🤝`,
         `---------------------------------------------------`
       ],
       [
-        ["🔎 INSPECCIÓN A INFRAESTRUCTURA", n("gr_infraestructura")],
-        ["🔎 INSPECCIÓNES A EVENTOS", n("gr_eventos")],
-        ["🔎 TOTAL GESTIÓN DE RIESGO Y DESARROLLO", grTotal]
+        ["🤝 PROTECCIÓN CIVIL NACIONAL", n("coord_pc_nac")],
+        ["🤝 CUERPO DE BOMBEROS", n("coord_bomberos")],
+        ["🤝 POLICIA NACIONAL BOLIVARIANA", n("coord_pnb")],
+        ["🤝 POLICIA ESTADAL", n("coord_pol_est")],
+        ["🤝 POLICIA MUNICIPAL", n("coord_pol_mun")],
+        ["🤝 GUARDIA NACIONAL BOLIVARIANA", n("coord_gnb")],
+        ["🤝 MINISTERIO DEL AMBIENTE", n("coord_min_amb")],
+        ["🤝 BOMBEROS FORESTALES", n("coord_bomb_for")],
+        ["🤝 INPARQUES", n("coord_inparques")],
+        ["🤝 EJERCITO BOLIVARIANO", n("coord_ejercito")],
+        ["🤝 VEN-911", n("coord_ven911")],
+        ["🤝 DIRECCIONES MUNICIPALES", n("coord_dir_mun")],
+        ["🤝 HIDROSUROESTE", n("coord_hidrosuroeste")],
+        ["🤝 CORPOELEC", n("coord_corpoelec")],
+        ["🤝 CORPOSALUD", n("coord_corposalud")],
+        ["🤝 OTROS ORGANISMOS", n("coord_otros")]
       ]
     );
 
     appendSection(
       [
         `---------------------------------------------------`,
-        `📖 DEPARTAMENTO DE EDUCACIÓN📖`,
-        `--------------------------------------------------`
+        `🔎 GESTIÓN DE RIESGOS Y DESARROLLO 🔎`,
+        `---------------------------------------------------`
+      ],
+      [
+        ["🔎 INSPECCIONES A INFRAESTRUCTURAS", n("gr_infraestructura")],
+        ["🔎 INSPECCIONES A TERRENOS", n("gr_terrenos")],
+        ["🔎 INSPECCION A VERTEDERO", n("gr_vertedero")],
+        ["🔎 INSPECCIONES A VIALIDAD", n("gr_vialidad")],
+        ["🔎 INSPECCIONES A EVENTOS", n("gr_eventos")],
+        ["🔎 INSPECCIONES A ESPECIFICAR / AGUA, VIVIENDA, CUERPO DE AGUA", n("gr_especificar")],
+        ["🔎 TOTAL INSPECCIONES", grTotalInspecciones],
+        ["📋 CENSOS REALIZADOS", n("gr_censos")],
+        ["🏠 VIVIENDAS DESALOJADAS", grVivDesalojadas],
+        ["👬 PERSONAS ATENDIDAS (RIESGOS)", grPersAtendidas],
+        ["🏠 VIVIENDAS CON AFECTACIONES", grVivAfectaciones],
+        ["🏠 VIVIENDAS PARA SER DESALOJADAS", grVivParaDesalojar],
+        ["🏠 VIVIENDAS EN PELIGRO POTENCIAL", grVivPeligro],
+        ["🛣️ VIAS AFECTADAS", n("gr_vias_afectadas")],
+        ["🛣️ VIAS COLAPSADAS", n("gr_vias_colapsadas")]
+      ]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `🏠 AFECTACIÓN DE VIVIENDAS 🏠`,
+        `---------------------------------------------------`
+      ],
+      [
+        ["🏠 VIVIENDAS AFECTADAS", vivAfectadas],
+        ["👨‍👩‍👧‍👦 FAMILIAS AFECTADAS (VIVIENDA AFECTADA)", vivAfectadasFam],
+        ["👬 PERSONAS AFECTADAS (VIVIENDA AFECTADA)", vivAfectadasPers],
+        ["🏠 VIVIENDA EN PERDIDA PARCIAL", vivParcial],
+        ["👨‍👩‍👧‍👦 FAMILIAS AFECTADAS (PERDIDA PARCIAL)", vivParcialFam],
+        ["👬 PERSONAS AFECTADAS (PERDIDA PARCIAL)", vivParcialPers],
+        ["🏠 VIVIENDAS EN PERDIDA TOTAL", vivTotal],
+        ["👨‍👩‍👧‍👦 FAMILIAS DAMNIFICADAS", vivTotalFamDam],
+        ["👬 PERSONAS DAMNIFICADAS", vivTotalPersDam],
+        ["🏠 VIVIENDA EN CONDICION DE RIESGO", vivRiesgo],
+        ["👨‍👩‍👧‍👦 FAMILIAS EN CONDICION DE RIESGO", vivRiesgoFam],
+        ["👬 PERSONAS EN CONDICIÓN DE RIESGO", vivRiesgoPers]
+      ]
+    );
+
+    appendSection(
+      [
+        `---------------------------------------------------`,
+        `📖 DEPARTAMENTO DE EDUCACIÓN 📖`,
+        `---------------------------------------------------`
       ],
       [
         ["📖 CURSOS", n("edu_cursos")],
         ["📖 CHARLAS", n("edu_charlas")],
         ["📖 TALLERES", n("edu_talleres")],
+        ["📖 CONFERENCIAS Y SEMINARIOS", n("edu_conferencias")],
         ["📖 SIMULACROS", n("edu_simulacros")],
-        ["📖 TOTAL DE PERSONAS CAPACITADAS", eduTotalCapacitadas],
-        ["📖 TOTAL DEPARTAMENTO DE EDUCACIÓN", eduTotal]
+        ["📖 VISITAS", n("edu_visitas")],
+        ["📖 TOTAL PERSONAS CAPACITADAS", eduTotalCapacitadas]
       ]
     );
 
-    if (n("admin_proc") > 0) {
-      lines.push(`----------------------------------------------------`);
-      lines.push(`💼 PROCEDIMIENTOS ADMINISTRATIVOS: ${pad2(n("admin_proc"))}`);
-    }
+    appendSection(
+      [
+        `----------------------------------------------------`,
+        `💼 PROCEDIMIENTOS OPERATIVOS / ADMINISTRATIVOS 💼`,
+        `----------------------------------------------------`
+      ],
+      [
+        ["💼 PROCEDIMIENTOS OPERATIVOS PCT", n("proc_operativos_pct")],
+        ["💼 PROCEDIMIENTO ADMINISTRATIVO", n("admin_proc")]
+      ]
+    );
 
-    if (lines.length === 1) {
+    if (reports.length > 0) {
+      lines.push(`----------------------------------------------------`);
+      lines.push(`📄 NUMERO DE FICHAS (ACTIVIDADES DE INAPROCET): ${pad2(reports.length)}`);
+    } else {
       lines.push("---------------------------------------------------");
       lines.push("Sin procedimientos registrados aún.");
     }
@@ -946,11 +1118,22 @@
     document.getElementById("observaciones").value = "";
     numLesionadosInput.value = "1";
     numFallecidosInput.value = "0";
+    numTceLeveInput.value = "0";
+    numTceModInput.value = "0";
+    numTceSevInput.value = "0";
     numAtendidasInput.value = "1";
     tipoTrasladoSelect.value = "ninguno";
     numRescatadasInput.value = "0";
     numHectareasInput.value = "0";
     numCapacitadasInput.value = "0";
+    grVivDesalojadasInput.value = "0";
+    grPersAtendidasInput.value = "0";
+    grVivAfectacionesInput.value = "0";
+    grVivParaDesalojarInput.value = "0";
+    grVivPeligroInput.value = "0";
+    vivNumInput.value = "1";
+    vivFamiliasInput.value = "1";
+    vivPersonasInput.value = "1";
     imageInput.value = "";
     renderImageThumbs();
     updateContextualStatsFields();
@@ -1011,11 +1194,22 @@
     const st = rep.stats || {};
     numLesionadosInput.value = st.lesionados ?? 1;
     numFallecidosInput.value = st.fallecidos ?? 0;
+    numTceLeveInput.value = st.tceLeve ?? 0;
+    numTceModInput.value = st.tceMod ?? 0;
+    numTceSevInput.value = st.tceSev ?? 0;
     numAtendidasInput.value = st.atendidas ?? 1;
     tipoTrasladoSelect.value = st.tipoTraslado || "ninguno";
     numRescatadasInput.value = st.rescatadas ?? 0;
     numHectareasInput.value = st.hectareas ?? 0;
     numCapacitadasInput.value = st.capacitadas ?? 0;
+    grVivDesalojadasInput.value = st.grVivDesalojadas ?? 0;
+    grPersAtendidasInput.value = st.grPersAtendidas ?? 0;
+    grVivAfectacionesInput.value = st.grVivAfectaciones ?? 0;
+    grVivParaDesalojarInput.value = st.grVivParaDesalojar ?? 0;
+    grVivPeligroInput.value = st.grVivPeligro ?? 0;
+    vivNumInput.value = st.vivNum ?? 1;
+    vivFamiliasInput.value = st.vivFamilias ?? 1;
+    vivPersonasInput.value = st.vivPersonas ?? 1;
 
     renderImageThumbs();
 

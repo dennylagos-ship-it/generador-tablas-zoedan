@@ -239,6 +239,12 @@ legend {
   gap: 0.65rem;
 }
 
+.field-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
 @media (max-width: 520px) {
   .field-row {
     grid-template-columns: 1fr;

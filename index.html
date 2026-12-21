@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261221-6">
+  <link rel="stylesheet" href="styles.css?v=20261221-7">
 </head>
 <body>
   <header class="app-header no-print">
@@ -194,14 +194,30 @@
 
           <!-- Contadores automáticos según categoría -->
           <div class="stats-inputs-box" id="stats-inputs-box">
-            <div class="field-row" id="stats-vial-wrap">
-              <div class="field">
-                <label for="num-lesionados">N° Lesionados</label>
-                <input type="number" id="num-lesionados" min="0" value="1">
+            <div id="stats-vial-wrap">
+              <div class="field-row">
+                <div class="field">
+                  <label for="num-lesionados">N° Lesionados</label>
+                  <input type="number" id="num-lesionados" min="0" value="1">
+                </div>
+                <div class="field">
+                  <label for="num-fallecidos">N° Fallecidos</label>
+                  <input type="number" id="num-fallecidos" min="0" value="0">
+                </div>
               </div>
-              <div class="field">
-                <label for="num-fallecidos">N° Fallecidos</label>
-                <input type="number" id="num-fallecidos" min="0" value="0">
+              <div class="field-row-3" id="stats-tce-wrap">
+                <div class="field">
+                  <label for="num-tce-leve">TCE Leve</label>
+                  <input type="number" id="num-tce-leve" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label for="num-tce-mod">TCE Moderado</label>
+                  <input type="number" id="num-tce-mod" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label for="num-tce-sev">TCE Severo</label>
+                  <input type="number" id="num-tce-sev" min="0" value="0">
+                </div>
               </div>
             </div>
 
@@ -235,6 +251,48 @@
             <div class="field hidden" id="stats-educacion-wrap">
               <label for="num-capacitadas">Personas Capacitadas</label>
               <input type="number" id="num-capacitadas" min="0" value="0">
+            </div>
+
+            <div class="hidden" id="stats-riesgos-wrap">
+              <div class="field-row">
+                <div class="field">
+                  <label for="gr-viv-desalojadas">Viviendas Desalojadas</label>
+                  <input type="number" id="gr-viv-desalojadas" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label for="gr-pers-atendidas">Personas Atendidas</label>
+                  <input type="number" id="gr-pers-atendidas" min="0" value="0">
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <label for="gr-viv-afectaciones">Viv. con Afectaciones</label>
+                  <input type="number" id="gr-viv-afectaciones" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label for="gr-viv-para-desalojar">Viv. para Desalojar</label>
+                  <input type="number" id="gr-viv-para-desalojar" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label for="gr-viv-peligro">Viv. Peligro Potencial</label>
+                  <input type="number" id="gr-viv-peligro" min="0" value="0">
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row-3 hidden" id="stats-viviendas-wrap">
+              <div class="field">
+                <label for="viv-num">N° Viviendas</label>
+                <input type="number" id="viv-num" min="0" value="1">
+              </div>
+              <div class="field">
+                <label for="viv-familias">N° Familias</label>
+                <input type="number" id="viv-familias" min="0" value="1">
+              </div>
+              <div class="field">
+                <label for="viv-personas">N° Personas</label>
+                <input type="number" id="viv-personas" min="0" value="1">
+              </div>
             </div>
           </div>
 
@@ -440,7 +498,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261221-6"></script>
-  <script src="app.js?v=20261221-6"></script>
+  <script src="data.js?v=20261221-7"></script>
+  <script src="app.js?v=20261221-7"></script>
 </body>
 </html>
