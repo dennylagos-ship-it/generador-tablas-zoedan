@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261217-2">
+  <link rel="stylesheet" href="styles.css?v=20261221-1">
 </head>
 <body>
   <header class="app-header no-print">
@@ -266,28 +266,28 @@
             <textarea id="observaciones" name="observaciones" rows="4" placeholder="DESCRIPCIÓN DETALLADA DEL HECHO, LESIONADOS, EDADES, TRASLADOS..." required></textarea>
           </div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="comisiones">Comisiones</label>
-              <input type="text" id="comisiones" name="comisiones" placeholder="BOMBEROS SAN ANTONIO" list="comisiones-list" required>
-              <datalist id="comisiones-list">
-                <option value="BOMBEROS SAN ANTONIO"></option>
-                <option value="BOMBEROS AYACUCHO"></option>
-                <option value="BOMBEROS SAN CRISTOBAL"></option>
-                <option value="PROTECCION CIVIL TACHIRA"></option>
-                <option value="PNB TRANSITO"></option>
-              </datalist>
+          <div class="field">
+            <label for="comisiones">Comisiones y Unidad Despachada <span class="req" aria-hidden="true">*</span></label>
+            <div class="quick-chips" id="comisiones-chips" aria-label="Insertar organismo en comisiones">
+              <button type="button" class="chip-btn" data-insert="PROTECCION CIVIL TACHIRA ">+ PC Táchira</button>
+              <button type="button" class="chip-btn" data-insert="BOMBEROS SAN ANTONIO ">+ Bomberos San Antonio</button>
+              <button type="button" class="chip-btn" data-insert="BOMBEROS SAN CRISTOBAL ">+ Bomberos San Cristóbal</button>
+              <button type="button" class="chip-btn" data-insert="BOMBEROS AYACUCHO ">+ Bomberos Ayacucho</button>
+              <button type="button" class="chip-btn" data-insert="PNB TRANSITO ">+ PNB Tránsito</button>
             </div>
-            <div class="field">
-              <label for="estatus">Estatus</label>
-              <input type="text" id="estatus" name="estatus" value="CULMINADO" list="estatus-list" required>
-              <datalist id="estatus-list">
-                <option value="CULMINADO"></option>
-                <option value="EN PROCESO"></option>
-                <option value="PENDIENTE"></option>
-                <option value="ATENDIDO"></option>
-              </datalist>
-            </div>
+            <textarea id="comisiones" name="comisiones" rows="3" placeholder="Ej: PROTECCION CIVIL TACHIRA UNIDAD ALFA 36 CONDUCTOR JOSE CARDENAS SOCORRISTA DENNY LAGOS AUXILIAR MARIA NIETO" required></textarea>
+            <span class="hint">Puedes pulsar un botón rápido para agregar el organismo y luego escribir la unidad, conductor, socorrista, auxiliar, etc.</span>
+          </div>
+
+          <div class="field">
+            <label for="estatus">Estatus</label>
+            <input type="text" id="estatus" name="estatus" value="CULMINADO" list="estatus-list" required>
+            <datalist id="estatus-list">
+              <option value="CULMINADO"></option>
+              <option value="EN PROCESO"></option>
+              <option value="PENDIENTE"></option>
+              <option value="ATENDIDO"></option>
+            </datalist>
           </div>
         </fieldset>
 
@@ -427,7 +427,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261217-2"></script>
-  <script src="app.js?v=20261217-2"></script>
+  <script src="data.js?v=20261221-1"></script>
+  <script src="app.js?v=20261221-1"></script>
 </body>
 </html>

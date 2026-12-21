@@ -827,6 +827,7 @@
       tipoSelect.value ||
       document.getElementById("municipio").value.trim() ||
       document.getElementById("observaciones").value.trim() ||
+      document.getElementById("comisiones").value.trim() ||
       state.currentImageDataUrl
     );
   }
@@ -1313,6 +1314,17 @@
 
     form.addEventListener("input", updateDraftPreview);
     form.addEventListener("change", updateDraftPreview);
+
+    document.getElementById("comisiones-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-insert]");
+      if (!btn) return;
+      const comInput = document.getElementById("comisiones");
+      const current = comInput.value.trim();
+      const snippet = btn.dataset.insert.trim();
+      comInput.value = current ? `${current} / ${snippet} ` : `${snippet} `;
+      comInput.focus();
+      updateDraftPreview();
+    });
 
     document.getElementById("btn-today").addEventListener("click", setTodayDate);
     document.getElementById("btn-now").addEventListener("click", setCurrentTime);
