@@ -1,6 +1,9 @@
 (() => {
   const STORAGE_KEY = "zoedan_report_generator_v1";
   const THEME_STORAGE_KEY = "zoedan_theme_v1";
+  const IDB_NAME = "zoedan_db_v1";
+  const IDB_STORE = "app_state";
+  const IDB_KEY = "main";
 
   function getTodayPeriod() {
     const now = new Date();
@@ -1063,6 +1066,7 @@
   }
 
   function updateDraftPreview() {
+    scheduleFormAutosave();
     renderDocument();
   }
 
@@ -1261,41 +1265,114 @@
     });
   }
 
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        docTitle: state.docTitle,
-        showDocLogo: state.showDocLogo,
-        signerName: state.signerName,
-        signerRole: state.signerRole,
-        period: state.period,
-        groupByProcedure: state.groupByProcedure,
-        reports: state.reports,
-        drafts: state.drafts
-      }));
-    } catch {
-      showStatus("Memoria local llena: las tablas actuales siguen activas en pantalla.", true);
-    }
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB no disponible"));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed.docTitle !== undefined) state.docTitle = parsed.docTitle;
-      if (parsed.showDocLogo !== undefined) state.showDocLogo = Boolean(parsed.showDocLogo);
-      if (parsed.signerName !== undefined) state.signerName = parsed.signerName;
-      if (parsed.signerRole !== undefined) state.signerRole = parsed.signerRole;
-      if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
-      if (Array.isArray(parsed.drafts)) state.drafts = parsed.drafts;
-      if (parsed.period && state.reports.length > 0) {
-        state.period = { ...state.period, ...parsed.period };
+  async function idbGet(key) {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSet(key, value) {
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function buildSerializableState() {
+    return {
+      docTitle: state.docTitle,
+      showDocLogo: state.showDocLogo,
+      signerName: state.signerName,
+      signerRole: state.signerRole,
+      period: state.period,
+      groupByProcedure: state.groupByProcedure,
+      reports: state.reports,
+      drafts: state.drafts,
+      activeFormDraft: !state.editingId && hasAnyDraftInput() ? readFormPayload() : null
+    };
+  }
+
+  let autosaveTimer = null;
+  function scheduleFormAutosave() {
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      saveState();
+    }, 250);
+  }
+
+  function saveState() {
+    const data = buildSerializableState();
+    idbSet(IDB_KEY, data).catch(() => {
+      // Fallback a localStorage si IndexedDB no está disponible
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        showStatus("Memoria local llena: las tablas actuales siguen activas en pantalla.", true);
       }
-      if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
-    } catch {
-      // Ignore corrupt storage
+    });
+  }
+
+  function applyParsedState(parsed) {
+    if (!parsed) return;
+    if (parsed.docTitle !== undefined) state.docTitle = parsed.docTitle;
+    if (parsed.showDocLogo !== undefined) state.showDocLogo = Boolean(parsed.showDocLogo);
+    if (parsed.signerName !== undefined) state.signerName = parsed.signerName;
+    if (parsed.signerRole !== undefined) state.signerRole = parsed.signerRole;
+    if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
+    if (Array.isArray(parsed.drafts)) state.drafts = parsed.drafts;
+    if (parsed.period && state.reports.length > 0) {
+      state.period = { ...state.period, ...parsed.period };
     }
+    if (parsed.groupByProcedure !== undefined) state.groupByProcedure = Boolean(parsed.groupByProcedure);
+  }
+
+  async function loadState() {
+    let parsed = null;
+    try {
+      parsed = await idbGet(IDB_KEY);
+    } catch {
+      parsed = null;
+    }
+
+    if (!parsed) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          parsed = JSON.parse(raw);
+          if (parsed) await idbSet(IDB_KEY, parsed).catch(() => {});
+        }
+      } catch {
+        parsed = null;
+      }
+    }
+
+    applyParsedState(parsed);
+    return parsed?.activeFormDraft || null;
   }
 
   function getImageBase64(selector) {
@@ -1848,26 +1925,42 @@
   }
 
   // Init
-  initTheme();
-  initCatalogAndDatalists();
-  loadState();
+  async function initApp() {
+    initTheme();
+    initCatalogAndDatalists();
+    const pendingFormDraft = await loadState();
 
-  docTitleInput.value = state.docTitle;
-  showDocLogoCheckbox.checked = state.showDocLogo;
-  signerNameInput.value = state.signerName;
-  signerRoleInput.value = state.signerRole;
-  dayFromInput.value = state.period.dayFrom;
-  dayToInput.value = state.period.dayTo;
-  monthInput.value = state.period.month;
-  yearInput.value = state.period.year;
-  shiftInput.value = state.period.shift;
-  groupByProcCheckbox.checked = state.groupByProcedure;
+    docTitleInput.value = state.docTitle;
+    showDocLogoCheckbox.checked = state.showDocLogo;
+    signerNameInput.value = state.signerName;
+    signerRoleInput.value = state.signerRole;
+    dayFromInput.value = state.period.dayFrom;
+    dayToInput.value = state.period.dayTo;
+    monthInput.value = state.period.month;
+    yearInput.value = state.period.year;
+    shiftInput.value = state.period.shift;
+    groupByProcCheckbox.checked = state.groupByProcedure;
 
-  setTodayDate();
-  setCurrentTime();
-  updateTelefonoField();
-  updateContextualStatsFields();
-  bindEvents();
-  renderDraftsList();
-  renderDocument();
+    setTodayDate();
+    setCurrentTime();
+    updateTelefonoField();
+    updateContextualStatsFields();
+    bindEvents();
+
+    if (pendingFormDraft) {
+      loadReportIntoForm(pendingFormDraft, "report");
+      state.editingId = null;
+      state.editingSource = null;
+      editingBadge.classList.add("hidden");
+      btnCancelEdit.classList.add("hidden");
+      btnSubmitTable.textContent = "+ Agregar tabla al reporte";
+      btnSaveDraft.textContent = "Guardar en Borrador (En curso)";
+      showStatus("Se restauró automáticamente lo que estabas escribiendo antes del cierre.");
+    }
+
+    renderDraftsList();
+    renderDocument();
+  }
+
+  initApp();
 })();
