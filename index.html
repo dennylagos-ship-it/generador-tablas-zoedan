@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261222-4">
+  <link rel="stylesheet" href="styles.css?v=20261222-5">
 </head>
 <body>
   <header class="app-header no-print">
@@ -399,8 +399,8 @@
           <span class="preview-stats" id="table-count-label">0 tablas</span>
           <button type="button" id="btn-copy-summary" class="btn btn-secondary btn-sm">Copiar Resumen</button>
           <button type="button" id="btn-export-backup" class="btn btn-ghost btn-sm" title="Descargar respaldo de fichas en archivo">Guardar Respaldo</button>
-          <button type="button" id="btn-import-backup" class="btn btn-ghost btn-sm" title="Cargar respaldo desde archivo">Cargar Respaldo</button>
-          <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden">
+          <button type="button" id="btn-import-backup" class="btn btn-ghost btn-sm" title="Cargar respaldo (.json) o reporte Word (.doc) generado aquí">Cargar Respaldo / Word</button>
+          <input type="file" id="import-backup-input" accept=".json,.doc,.html,.htm,application/json,application/msword" class="hidden">
           <button type="button" id="btn-load-demo" class="btn btn-ghost btn-sm">Cargar ejemplo</button>
           <button type="button" id="btn-clear-all" class="btn btn-danger-ghost btn-sm">Vaciar</button>
         </div>
@@ -514,7 +514,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261222-4"></script>
-  <script src="app.js?v=20261222-4"></script>
+  <script src="data.js?v=20261222-5"></script>
+  <script src="app.js?v=20261222-5"></script>
 </body>
 </html>

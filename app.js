@@ -2150,6 +2150,106 @@
       showStatus("Respaldo descargado en formato .json.");
     });
 
+    const findEventByName = (tipoStr) => {
+      const target = up(tipoStr);
+      for (const item of ITEM_MAP.values()) {
+        if (up(item.eventName) === target || up(item.statLabel) === target) {
+          return item;
+        }
+      }
+      for (const item of ITEM_MAP.values()) {
+        if (target && (target.startsWith(up(item.eventName)) || up(item.eventName).includes(target))) {
+          return item;
+        }
+      }
+      return null;
+    };
+
+    const parseReportsFromWordHtml = (htmlText) => {
+      const doc = new DOMParser().parseFromString(htmlText, "text/html");
+      const tables = Array.from(doc.querySelectorAll("table"));
+      const recovered = [];
+      const cleanVal = (cell, prefixRegex) => up((cell?.textContent || "").replace(prefixRegex, ""));
+
+      for (const tbl of tables) {
+        const rows = Array.from(tbl.querySelectorAll(":scope > tbody > tr, :scope > tr"));
+        if (rows.length < 10) continue;
+        const firstText = up(rows[0].textContent);
+        if (!firstText.includes("REDAN:") || !firstText.includes("ZOEDAN:")) continue;
+
+        const r0 = rows[0].querySelectorAll("td");
+        const r1 = rows[1].querySelectorAll("td");
+        const r2 = rows[2].querySelectorAll("td");
+        const r3 = rows[3].querySelectorAll("td");
+        const r4 = rows[4].querySelectorAll("td");
+        const r5 = rows[5].querySelectorAll("td");
+        const r6 = rows[6].querySelectorAll("td");
+        const r7 = rows[7].querySelectorAll("td");
+        const r8 = rows[8].querySelectorAll("td");
+        const r9 = rows[9].querySelectorAll("td");
+        const r10 = rows[10]?.querySelectorAll("td");
+
+        const bannerStyle = (r0[0]?.getAttribute("style") || "").toLowerCase();
+        const nivelTabla = bannerStyle.includes("ed7d31") ? "estadal" : "municipal";
+
+        const rawGrupo = up(r1[3]?.textContent || "GRUPO D").replace(/\s*\/\d+$/, "");
+        const tipoEvento = up(r4[1]?.textContent || "");
+        const matched = findEventByName(tipoEvento);
+
+        const imgs = r10 && r10[1]
+          ? Array.from(r10[1].querySelectorAll("img"))
+              .map((im) => im.getAttribute("src"))
+              .filter((src) => src && src.startsWith("data:image/"))
+              .slice(0, 3)
+          : [];
+
+        recovered.push({
+          id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          nivelTabla,
+          eventId: matched ? matched.id : "custom",
+          categoryId: matched ? matched.categoryId : "administrativos",
+          redan: cleanVal(r0[0], /^REDAN:\s*/i) || "LOS ANDES",
+          zoedan: cleanVal(r0[1], /^ZOEDAN:\s*/i) || "TÁCHIRA",
+          fecha: cleanVal(r1[0], /^FECHA:\s*/i),
+          hora: cleanVal(r1[1], /^HORA:\s*/i),
+          estado: cleanVal(r1[2], /^ESTADO:\s*/i) || "TÁCHIRA",
+          grupo: rawGrupo || "GRUPO D",
+          municipio: cleanVal(r2[0], /^MUNICIPIO:\s*/i),
+          parroquia: cleanVal(r2[1], /^PARROQUIA:\s*/i),
+          direccion: cleanVal(r2[2], /^DIRECCI[ÓO]N:\s*/i),
+          solicitante: cleanVal(r3[0], /^SOLICITANTE:\s*/i),
+          telefono: cleanVal(r3[1], /^TELF:\s*/i),
+          tipoEvento,
+          afectaciones: up(r5[1]?.textContent || ""),
+          accionTomada: up(r6[1]?.textContent || ""),
+          observaciones: up(r7[1]?.textContent || ""),
+          comisiones: up(r8[1]?.textContent || ""),
+          estatus: up(r9[1]?.textContent || "CULMINADO"),
+          imagenes: imgs,
+          stats: {
+            lesionados: matched?.categoryId === "hechos_viales" ? 1 : 0,
+            fallecidos: 0,
+            tceLeve: 0,
+            tceMod: 0,
+            tceSev: 0,
+            atendidas: matched?.categoryId === "medico_asistencial" ? 1 : 0,
+            rescatadas: 0,
+            hectareas: 0,
+            capacitadas: 0,
+            grVivDesalojadas: 0,
+            grPersAtendidas: 0,
+            grVivAfectaciones: 0,
+            grVivParaDesalojar: 0,
+            grVivPeligro: 0,
+            vivNum: 1,
+            vivFamilias: 1,
+            vivPersonas: 1
+          }
+        });
+      }
+      return recovered;
+    };
+
     const importBackupInput = document.getElementById("import-backup-input");
     document.getElementById("btn-import-backup").addEventListener("click", () => {
       importBackupInput.click();
@@ -2160,25 +2260,39 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
+        const content = String(ev.target.result || "");
         try {
-          const parsed = JSON.parse(ev.target.result);
-          applyParsedState(parsed);
-          docTitleInput.value = state.docTitle;
-          showDocLogoCheckbox.checked = state.showDocLogo;
-          signerNameInput.value = state.signerName;
-          signerRoleInput.value = state.signerRole;
-          dayFromInput.value = state.period.dayFrom;
-          dayToInput.value = state.period.dayTo;
-          monthInput.value = state.period.month;
-          yearInput.value = state.period.year;
-          shiftInput.value = state.period.shift;
-          groupByProcCheckbox.checked = state.groupByProcedure;
-          saveState();
-          renderDraftsList();
-          renderDocument();
-          showStatus(`Respaldo cargado: ${state.reports.length} tablas y ${state.drafts.length} borradores.`);
+          if (file.name.toLowerCase().endsWith(".json") || content.trim().startsWith("{")) {
+            const parsed = JSON.parse(content);
+            applyParsedState(parsed);
+            docTitleInput.value = state.docTitle;
+            showDocLogoCheckbox.checked = state.showDocLogo;
+            signerNameInput.value = state.signerName;
+            signerRoleInput.value = state.signerRole;
+            dayFromInput.value = state.period.dayFrom;
+            dayToInput.value = state.period.dayTo;
+            monthInput.value = state.period.month;
+            yearInput.value = state.period.year;
+            shiftInput.value = state.period.shift;
+            groupByProcCheckbox.checked = state.groupByProcedure;
+            saveState();
+            renderDraftsList();
+            renderDocument();
+            showStatus(`Respaldo cargado: ${state.reports.length} tablas y ${state.drafts.length} borradores.`);
+          } else {
+            const recovered = parseReportsFromWordHtml(content);
+            if (recovered.length === 0) {
+              showStatus("No se encontraron tablas válidas de este formato en el archivo.", true);
+              return;
+            }
+            state.reports = recovered;
+            saveState();
+            renderDraftsList();
+            renderDocument();
+            showStatus(`¡Recuperadas ${recovered.length} tablas desde el archivo Word!`);
+          }
         } catch {
-          showStatus("El archivo de respaldo no es válido.", true);
+          showStatus("El archivo seleccionado no es válido o no se pudo leer.", true);
         }
       };
       reader.readAsText(file);
