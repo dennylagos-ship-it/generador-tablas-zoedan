@@ -829,7 +829,7 @@
       `- Inspeccion de riesgos: ${pad2(otiInspecciones)}`,
       `- Capacitación: ${pad2(otiCapacitacion)}`,
       `- Guardias de Prevención: ${pad2(otiPrevencion)}`,
-      `- Asistencias viales: ${pad2(hvTotHechos)}`,
+      `- Asistencias viales: 00`,
       `- Puesto de prevención: ${pad2(n("med_pov"))}`,
       `- Incendio de vegetación: ${pad2(n("op_inc_vegetacion"))}`,
       `- Incendio de estructuras: ${pad2(n("op_inc_estructura"))}`,
@@ -851,7 +851,7 @@
       `${pad2(n("med_pov"))}: Puestos de Prevención`,
       `${pad2(otiInspecciones)}: Inspecciones`,
       `${pad2(n("op_rescate"))}: Rescate`,
-      `${pad2(hvTotHechos)}: Asistencia Vial`,
+      `00: Asistencia Vial`,
       `${pad2(n("op_inc_desechos"))}: Incendio de desechos sólidos`,
       `00: Salvados De Inmersión`,
       `${pad2(n("op_inmersion"))}: Fallecidos Por Inmersión`
