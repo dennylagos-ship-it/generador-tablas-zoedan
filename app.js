@@ -937,20 +937,57 @@
     `;
   }
 
-  function getOrderedGroups(reports) {
-    if (!state.groupByProcedure) {
-      return [{ title: null, items: reports.map((r, idx) => ({ rep: r, originalIndex: idx })) }];
+  function parseReportTimestamp(rep) {
+    const fechaStr = up(rep.fecha);
+    const horaStr = up(rep.hora);
+
+    let hh = 0;
+    let mm = 0;
+    const timeMatch = horaStr.match(/(\d{1,2})\s*[:.]\s*(\d{2})/) || horaStr.match(/(\d{2})(\d{2})/);
+    if (timeMatch) {
+      hh = Math.min(23, Math.max(0, parseInt(timeMatch[1], 10) || 0));
+      mm = Math.min(59, Math.max(0, parseInt(timeMatch[2], 10) || 0));
     }
 
-    // Agrupa exactamente por tipo de evento (sin importar si es Municipal o Estadal),
-    // manteniendo el orden de aparición de cada tipo y el orden en que se generó cada ficha.
+    // Formato "10 DE AGOSTO DE 2026"
+    const textDateMatch = fechaStr.match(/(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚÑ]+)\s+(?:DE|DEL)\s+(\d{4})/);
+    if (textDateMatch) {
+      const day = parseInt(textDateMatch[1], 10) || 1;
+      const monthName = textDateMatch[2];
+      const year = parseInt(textDateMatch[3], 10) || 2026;
+      const monthIdx = Math.max(0, window.MONTHS_ES.indexOf(monthName));
+      return Date.UTC(year, monthIdx, day, hh, mm);
+    }
+
+    // Formato "10/08/2026"
+    const slashDateMatch = fechaStr.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (slashDateMatch) {
+      const day = parseInt(slashDateMatch[1], 10) || 1;
+      const monthIdx = Math.max(0, (parseInt(slashDateMatch[2], 10) || 1) - 1);
+      const year = parseInt(slashDateMatch[3], 10) || 2026;
+      return Date.UTC(year, monthIdx, day, hh, mm);
+    }
+
+    return hh * 60 + mm;
+  }
+
+  function getOrderedGroups(reports) {
+    const sorted = reports
+      .map((r, idx) => ({ rep: r, originalIndex: idx, ts: parseReportTimestamp(r) }))
+      .sort((a, b) => a.ts - b.ts || a.originalIndex - b.originalIndex);
+
+    if (!state.groupByProcedure) {
+      return [{ title: null, items: sorted }];
+    }
+
+    // Agrupa por tipo de evento, ordenando cada procedimiento por su fecha y hora
     const groupsMap = new Map();
-    reports.forEach((rep, idx) => {
-      const eventKey = up(rep.tipoEvento) || "SIN TIPO DE EVENTO";
+    sorted.forEach((entry) => {
+      const eventKey = up(entry.rep.tipoEvento) || "SIN TIPO DE EVENTO";
       if (!groupsMap.has(eventKey)) {
         groupsMap.set(eventKey, { title: eventKey, items: [] });
       }
-      groupsMap.get(eventKey).items.push({ rep, originalIndex: idx });
+      groupsMap.get(eventKey).items.push(entry);
     });
 
     return Array.from(groupsMap.values());
@@ -1012,6 +1049,7 @@
     tablesContainer.innerHTML = "";
 
     const groups = getOrderedGroups(state.reports);
+    let seqNumber = 0;
 
     groups.forEach((group) => {
       if (group.title && state.reports.length > 0) {
@@ -1022,11 +1060,12 @@
       }
 
       group.items.forEach(({ rep, originalIndex }) => {
+        seqNumber += 1;
         const block = document.createElement("article");
         block.className = "report-block";
         block.innerHTML = `
           <div class="report-block-controls no-print">
-            <span class="report-block-tag">Tabla #${originalIndex + 1} — ${escapeHtml(rep.tipoEvento || "Sin tipo")}</span>
+            <span class="report-block-tag">Tabla #${seqNumber} (${escapeHtml(rep.hora || "SIN HORA")}) — ${escapeHtml(rep.tipoEvento || "Sin tipo")}</span>
             <div class="report-block-btns">
               <button type="button" class="btn btn-ghost btn-sm" data-action="edit" data-id="${rep.id}">Editar</button>
               <button type="button" class="btn btn-ghost btn-sm" data-action="up" data-id="${rep.id}" ${originalIndex === 0 ? "disabled" : ""}>Subir</button>
@@ -1034,7 +1073,7 @@
               <button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="${rep.id}">Eliminar</button>
             </div>
           </div>
-          ${buildTableHtml(rep, false, originalIndex + 1)}
+          ${buildTableHtml(rep, false, seqNumber)}
         `;
         tablesContainer.appendChild(block);
       });
@@ -1470,12 +1509,16 @@
       : "";
 
     const groups = getOrderedGroups(state.reports);
+    let wordSeq = 0;
     const tablesHtml = state.viewMode !== "summary"
       ? groups.map((g) => {
           const gHead = g.title
             ? `<p style="font-family:Arial,sans-serif; font-size:11pt; font-weight:bold; background-color:#e0f2fe; border-left:4px solid #00b0f0; padding:4pt 8pt; margin:12pt 0 6pt 0;">${escapeHtml(g.title)} (${g.items.length})</p>`
             : "";
-          return gHead + g.items.map(({ rep, originalIndex }) => buildTableHtml(rep, true, originalIndex + 1)).join("");
+          return gHead + g.items.map(({ rep }) => {
+            wordSeq += 1;
+            return buildTableHtml(rep, true, wordSeq);
+          }).join("");
         }).join("")
       : "";
 
