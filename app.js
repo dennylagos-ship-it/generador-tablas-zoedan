@@ -60,6 +60,8 @@
   const summarySection = document.getElementById("summary-section");
   const tablesSection = document.getElementById("tables-section");
   const summaryOutput = document.getElementById("summary-output");
+  const summaryOtiOutput = document.getElementById("summary-oti-output");
+  const summarySngrOutput = document.getElementById("summary-sngr-output");
   const summaryPeriodBar = document.getElementById("summary-period-bar");
 
   const dayFromInput = document.getElementById("stat-day-from");
@@ -119,6 +121,8 @@
   const btnClearAll = document.getElementById("btn-clear-all");
   const btnLoadDemo = document.getElementById("btn-load-demo");
   const btnCopySummary = document.getElementById("btn-copy-summary");
+  const btnCopyOti = document.getElementById("btn-copy-oti");
+  const btnCopySngr = document.getElementById("btn-copy-sngr");
   const btnExportWord = document.getElementById("btn-export-word");
   const btnPrintPdf = document.getElementById("btn-print-pdf");
   const btnThemeToggle = document.getElementById("btn-theme-toggle");
@@ -370,7 +374,7 @@
   }
 
   // Automatic statistics calculation across all added reports
-  function computeStatisticsText(reports) {
+  function computeAllStatistics(reports) {
     const counts = {};
     const addCount = (key, amount = 1) => {
       counts[key] = (counts[key] || 0) + amount;
@@ -769,7 +773,101 @@
       lines.push("Sin procedimientos registrados aún.");
     }
 
-    return lines.join("\n");
+    // Reporte 2: JUAN CARLOS OTI PAITUVI (24 horas)
+    const monthNumIdx = Math.max(0, window.MONTHS_ES.indexOf(up(p.month))) + 1;
+    const mmNum = String(monthNumIdx).padStart(2, "0");
+    const otiTraslados = n("med_traslado") + n("med_traslado_covid") + n("med_traslado_covid_otros");
+    const otiAph =
+      n("med_moto") +
+      n("med_emergencia") +
+      n("med_at_local") +
+      n("med_at_local_hv") +
+      n("med_at_local_covid") +
+      n("med_enfermeria") +
+      n("med_trauma") +
+      n("med_quemaduras") +
+      n("med_arma_fuego") +
+      n("med_arma_blanca");
+    const otiFallecidos =
+      hvTotFallecidos +
+      n("med_fallecido_covid") +
+      n("med_fal_trauma") +
+      n("med_fal_quemaduras") +
+      n("med_fal_arma_fuego") +
+      n("med_fal_arma_blanca") +
+      n("med_fallece_despues") +
+      n("med_fallece_antes") +
+      n("op_inmersion");
+    const otiLesionados =
+      hvTotLesionados +
+      n("med_trauma") +
+      n("med_quemaduras") +
+      n("med_arma_fuego") +
+      n("med_arma_blanca");
+    const otiInspecciones = grTotalInspecciones + n("op_insp_vivienda") + n("op_insp_arbol") + n("op_cuerpos_agua");
+    const otiCapacitacion =
+      n("edu_cursos") + n("edu_charlas") + n("edu_talleres") + n("edu_conferencias") + n("edu_simulacros") + n("edu_visitas");
+    const otiPrevencion = n("med_pov") + n("gr_eventos");
+
+    const otiLines = [
+      `JUAN CARLOS OTI PAITUVI`,
+      `REDAN LOS ANDES`,
+      `ZOEDAN TÁCHIRA`,
+      ``,
+      `Fecha: ${p.dayFrom}/${mmNum}/${p.year} HASTA EL DIA ${p.dayTo}/${mmNum}/${p.year}`,
+      `Novedades del servicio 24 horas`,
+      `- Traslados: ${pad2(otiTraslados)}`,
+      `- Atenciones aph: ${pad2(otiAph)}`,
+      `- Accidentes de tránsito: ${pad2(hvTotHechos)}`,
+      `- Lesionados: ${pad2(otiLesionados)}`,
+      `- Fallecidos: ${pad2(otiFallecidos)}`,
+      `- Conato de Incendio: ${pad2(n("op_inc_desechos"))}`,
+      `- Fallecidos por inmersión: ${pad2(n("op_inmersion"))}`,
+      `- Desaparecidos por inmersión: ${pad2(n("op_busqueda"))}`,
+      `- Rescates urbanos: ${pad2(n("op_rescate"))}`,
+      `- Talas: ${pad2(n("op_poda_arbol"))}`,
+      `- Inspeccion de riesgos: ${pad2(otiInspecciones)}`,
+      `- Capacitación: ${pad2(otiCapacitacion)}`,
+      `- Guardias de Prevención: ${pad2(otiPrevencion)}`,
+      `- Asistencias viales: ${pad2(hvTotHechos)}`,
+      `- Puesto de prevención: ${pad2(n("med_pov"))}`,
+      `- Incendio de vegetación: ${pad2(n("op_inc_vegetacion"))}`,
+      `- Incendio de estructuras: ${pad2(n("op_inc_estructura"))}`,
+      `- Accidente aéreo: 00`,
+      `- Accidente acuático: 00`,
+      `- Incendios en vehículos: ${pad2(n("op_inc_vehiculo"))}`
+    ];
+
+    // Reporte 3: Sistema Nacional de Gestión del Riesgo (12 horas)
+    const now = new Date();
+    const cutHour = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}HLV`;
+    const sngrLines = [
+      `Sistema Nacional de Gestión del Riesgo:`,
+      `ZOEDAN Táchira:`,
+      `Fecha: ${p.dayFrom} de ${p.month.toLowerCase()} ${p.year} ${cutHour}`,
+      `Estado: Táchira`,
+      `Novedades del servicio 12 horas:`,
+      `${pad2(otiTraslados)}: Traslados`,
+      `${pad2(otiAph)}: APH`,
+      `${pad2(otiPrevencion)} Guardias de Prevención`,
+      `${pad2(n("med_pov"))}: Puestos de Prevención`,
+      `${pad2(otiInspecciones)}: Inspecciones`,
+      `${pad2(n("op_rescate"))}: Rescate`,
+      `${pad2(hvTotHechos)}: Asistencia Vial`,
+      `${pad2(n("op_inc_desechos"))}: Incendio de desechos sólidos`,
+      `00: Salvados De Inmersión`,
+      `${pad2(n("op_inmersion"))}: Fallecidos Por Inmersión`
+    ];
+
+    return {
+      main: lines.join("\n"),
+      oti: otiLines.join("\n"),
+      sngr: sngrLines.join("\n")
+    };
+  }
+
+  function computeStatisticsText(reports) {
+    return computeAllStatistics(reports).main;
   }
 
   function getReportImages(rep) {
@@ -1051,8 +1149,11 @@
     tablesSection.classList.toggle("hidden", state.viewMode === "summary");
     summaryPeriodBar.classList.toggle("hidden", state.viewMode === "tables");
 
-    // Statistics
-    summaryOutput.textContent = computeStatisticsText(state.reports);
+    // Statistics (Resumen principal + OTI + SNGR)
+    const allStats = computeAllStatistics(state.reports);
+    summaryOutput.textContent = allStats.main;
+    summaryOtiOutput.textContent = allStats.oti;
+    summarySngrOutput.textContent = allStats.sngr;
 
     // Document title
     const titleText = up(state.docTitle);
@@ -1985,12 +2086,32 @@
     });
 
     btnCopySummary.addEventListener("click", async () => {
-      const text = computeStatisticsText(state.reports);
+      const text = computeAllStatistics(state.reports).main;
       try {
         await navigator.clipboard.writeText(text);
         showStatus("Resumen estadístico copiado al portapapeles.");
       } catch {
         showStatus("No se pudo copiar automáticamente; selecciona el texto manualmente.", true);
+      }
+    });
+
+    btnCopyOti.addEventListener("click", async () => {
+      const text = computeAllStatistics(state.reports).oti;
+      try {
+        await navigator.clipboard.writeText(text);
+        showStatus("Reporte OTI PAITUVI copiado al portapapeles.");
+      } catch {
+        showStatus("No se pudo copiar automáticamente.", true);
+      }
+    });
+
+    btnCopySngr.addEventListener("click", async () => {
+      const text = computeAllStatistics(state.reports).sngr;
+      try {
+        await navigator.clipboard.writeText(text);
+        showStatus("Reporte SNGR (12h) copiado al portapapeles.");
+      } catch {
+        showStatus("No se pudo copiar automáticamente.", true);
       }
     });
 

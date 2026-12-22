@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261221-14">
+  <link rel="stylesheet" href="styles.css?v=20261221-15">
 </head>
 <body>
   <header class="app-header no-print">
@@ -428,6 +428,24 @@
 
         <section id="summary-section" class="summary-section">
           <pre id="summary-output" class="summary-output"></pre>
+
+          <div class="extra-reports-grid no-print" aria-label="Reportes adicionales">
+            <div class="extra-report-card">
+              <div class="extra-report-header">
+                <h3>Reporte OTI PAITUVI (24h)</h3>
+                <button type="button" id="btn-copy-oti" class="btn btn-secondary btn-sm">Copiar OTI</button>
+              </div>
+              <pre id="summary-oti-output" class="summary-output summary-output-sm"></pre>
+            </div>
+
+            <div class="extra-report-card">
+              <div class="extra-report-header">
+                <h3>Sistema Nacional de Gestión del Riesgo (12h)</h3>
+                <button type="button" id="btn-copy-sngr" class="btn btn-secondary btn-sm">Copiar SNGR</button>
+              </div>
+              <pre id="summary-sngr-output" class="summary-output summary-output-sm"></pre>
+            </div>
+          </div>
         </section>
 
         <div id="tables-section">
@@ -487,7 +505,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261221-14"></script>
-  <script src="app.js?v=20261221-14"></script>
+  <script src="data.js?v=20261221-15"></script>
+  <script src="app.js?v=20261221-15"></script>
 </body>
 </html>
