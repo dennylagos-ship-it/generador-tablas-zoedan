@@ -791,14 +791,15 @@
     let imgHtml = `<strong>SIN REGISTRO</strong>`;
     if (imgs.length > 0) {
       if (forWord) {
-        const w = imgs.length === 1 ? 300 : imgs.length === 2 ? 210 : 145;
+        const totalImgW = 370;
+        const w = imgs.length === 1 ? 260 : imgs.length === 2 ? 180 : 118;
         const cells = imgs
           .map(
             (src) =>
-              `<td style="border:none; padding:2px; text-align:center; vertical-align:middle;"><img src="${src}" width="${w}" style="max-width:${w}px; max-height:190px; display:block; margin:0 auto;" alt="Registro fotográfico"></td>`
+              `<td style="border:none; padding:2pt; text-align:center; vertical-align:middle; width:${w}pt;"><img src="${src}" width="${w}" style="width:${w}pt; max-width:${w}pt; max-height:145pt; display:block; margin:0 auto;" alt="Registro fotográfico"></td>`
           )
           .join("");
-        imgHtml = `<table style="width:100%; border-collapse:collapse; border:none;"><tr>${cells}</tr></table>`;
+        imgHtml = `<table width="${totalImgW}" style="width:${totalImgW}pt; border-collapse:collapse; table-layout:fixed; mso-table-layout-alt:fixed; border:none; margin:0 auto;"><tr>${cells}</tr></table>`;
       } else {
         const tags = imgs
           .map((src, i) => `<img src="${src}" alt="Registro fotográfico ${i + 1}">`)
@@ -808,55 +809,68 @@
     }
 
     if (forWord) {
-      const tdBase = "border:1px solid #000000; padding:3px 6px; font-family:Arial,sans-serif; font-size:9pt; vertical-align:middle; text-transform:uppercase;";
+      // Ancho útil exacto en página Carta (8.5in - 3cm márgenes = ~527pt) con proporciones 24% / 34% / 21% / 21%
+      const w1 = "126pt";
+      const w2 = "179pt";
+      const w3 = "111pt";
+      const w4 = "111pt";
+      const wSpan2Right = "222pt";
+      const wSpan3Right = "401pt";
+      const tdBase = "border:1pt solid #000000; mso-border-alt:solid windowtext .5pt; padding:3pt 5pt; font-family:Arial,sans-serif; font-size:8.5pt; line-height:1.25; vertical-align:middle; text-transform:uppercase; color:#000000;";
       return `
-        <table style="width:100%; border-collapse:collapse; table-layout:fixed; margin-top:10pt; margin-bottom:14pt;">
+        <table width="702" style="width:527pt; border-collapse:collapse; table-layout:fixed; mso-table-layout-alt:fixed; margin-top:8pt; margin-bottom:12pt; page-break-inside:avoid;">
+          <colgroup>
+            <col style="width:${w1};">
+            <col style="width:${w2};">
+            <col style="width:${w3};">
+            <col style="width:${w4};">
+          </colgroup>
           <tr>
-            <td colspan="2" style="${tdBase} background-color:${bannerColor}; font-weight:bold; text-align:center;">REDAN: ${escapeHtml(rep.redan)}</td>
-            <td colspan="2" style="${tdBase} background-color:${bannerColor}; font-weight:bold; text-align:center;">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
+            <td colspan="2" width="305" style="${tdBase} width:305pt; background-color:${bannerColor}; font-weight:bold; text-align:center;">REDAN: ${escapeHtml(rep.redan)}</td>
+            <td colspan="2" width="222" style="${tdBase} width:${wSpan2Right}; background-color:${bannerColor}; font-weight:bold; text-align:center;">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
           </tr>
           <tr>
-            <td style="${tdBase} font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
-            <td style="${tdBase} font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
-            <td style="${tdBase} font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
-            <td style="${tdBase} font-weight:bold;">${escapeHtml(grupoConsecutivo)}</td>
+            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
+            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
+            <td width="111" style="${tdBase} width:${w3}; font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
+            <td width="111" style="${tdBase} width:${w4}; font-weight:bold;">${escapeHtml(grupoConsecutivo)}</td>
           </tr>
           <tr>
-            <td style="${tdBase} font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
-            <td style="${tdBase} font-weight:bold;">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
-            <td colspan="2" rowspan="2" style="${tdBase} font-weight:bold;">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
+            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
+            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
+            <td colspan="2" rowspan="2" width="222" style="${tdBase} width:${wSpan2Right}; font-weight:bold;">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
           </tr>
           <tr>
-            <td style="${tdBase} font-weight:bold;">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
-            <td style="${tdBase} font-weight:bold;">TELF: ${escapeHtml(rep.telefono)}</td>
+            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
+            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">TELF: ${escapeHtml(rep.telefono)}</td>
           </tr>
           <tr>
-            <td style="${tdBase} width:22%;">TIPO DE EVENTO:</td>
-            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.tipoEvento)}</td>
+            <td width="126" style="${tdBase} width:${w1};">TIPO DE EVENTO:</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.tipoEvento)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">AFECTACIONES:</td>
-            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.afectaciones)}</td>
+            <td width="126" style="${tdBase} width:${w1};">AFECTACIONES:</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.afectaciones)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">ACCIÓN TOMADA</td>
-            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.accionTomada)}</td>
+            <td width="126" style="${tdBase} width:${w1};">ACCIÓN TOMADA</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.accionTomada)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">OBSERVACIONES</td>
-            <td colspan="3" style="${tdBase} font-weight:bold; text-align:justify;">${escapeHtml(rep.observaciones)}</td>
+            <td width="126" style="${tdBase} width:${w1};">OBSERVACIONES</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold; text-align:justify;">${escapeHtml(rep.observaciones)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">COMISIONES</td>
-            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.comisiones)}</td>
+            <td width="126" style="${tdBase} width:${w1};">COMISIONES</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.comisiones)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">ESTATUS</td>
-            <td colspan="3" style="${tdBase} font-weight:bold;">${escapeHtml(rep.estatus)}</td>
+            <td width="126" style="${tdBase} width:${w1};">ESTATUS</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.estatus)}</td>
           </tr>
           <tr>
-            <td style="${tdBase}">IMAGEN</td>
-            <td colspan="3" style="${tdBase} text-align:center; padding:6px;">${imgHtml}</td>
+            <td width="126" style="${tdBase} width:${w1};">IMAGEN</td>
+            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; text-align:center; padding:5pt;">${imgHtml}</td>
           </tr>
         </table>
       `;
@@ -928,25 +942,18 @@
       return [{ title: null, items: reports.map((r, idx) => ({ rep: r, originalIndex: idx })) }];
     }
 
+    // Agrupa exactamente por tipo de evento (sin importar si es Municipal o Estadal),
+    // manteniendo el orden de aparición de cada tipo y el orden en que se generó cada ficha.
     const groupsMap = new Map();
-    for (const cat of window.REPORT_CATEGORIES) {
-      groupsMap.set(cat.id, { title: cat.shortName, items: [] });
-    }
-    groupsMap.set("other", { title: "OTROS PROCEDIMIENTOS", items: [] });
-
     reports.forEach((rep, idx) => {
-      const key = groupsMap.has(rep.categoryId) ? rep.categoryId : "other";
-      groupsMap.get(key).items.push({ rep, originalIndex: idx });
+      const eventKey = up(rep.tipoEvento) || "SIN TIPO DE EVENTO";
+      if (!groupsMap.has(eventKey)) {
+        groupsMap.set(eventKey, { title: eventKey, items: [] });
+      }
+      groupsMap.get(eventKey).items.push({ rep, originalIndex: idx });
     });
 
-    const result = [];
-    for (const group of groupsMap.values()) {
-      if (group.items.length > 0) {
-        // Mantiene el orden exacto en que se generó cada tabla (sin importar si es Municipal o Estadal)
-        result.push(group);
-      }
-    }
-    return result;
+    return Array.from(groupsMap.values());
   }
 
   function renderDraftsList() {
