@@ -805,16 +805,17 @@
     }
 
     if (forWord) {
-      // Ancho útil exacto en página Carta (8.5in - 3cm márgenes = ~527pt) con proporciones 24% / 34% / 21% / 21%
-      const w1 = "126pt";
-      const w2 = "179pt";
-      const w3 = "111pt";
-      const w4 = "111pt";
-      const wSpan2Right = "222pt";
-      const wSpan3Right = "401pt";
-      const tdBase = "border:1pt solid #000000; mso-border-alt:solid windowtext .5pt; padding:3pt 5pt; font-family:Arial,sans-serif; font-size:8.5pt; line-height:1.25; vertical-align:middle; text-transform:uppercase; color:#000000;";
+      // Ancho seguro para Carta y A4 (495pt total) con proporciones 24% / 33% / 21.5% / 21.5%
+      const w1 = "118pt";
+      const w2 = "165pt";
+      const w3 = "106pt";
+      const w4 = "106pt";
+      const wSpan2Left = "283pt";
+      const wSpan2Right = "212pt";
+      const wSpan3Right = "377pt";
+      const tdBase = "border:1pt solid #000000; mso-border-alt:solid windowtext .5pt; padding:1.5pt 4pt; mso-padding-alt:1.5pt 4pt 1.5pt 4pt; font-family:Arial,sans-serif; font-size:8pt; line-height:1.15; vertical-align:middle; text-transform:uppercase; color:#000000; margin:0;";
       return `
-        <table width="702" style="width:527pt; border-collapse:collapse; table-layout:fixed; mso-table-layout-alt:fixed; margin-top:8pt; margin-bottom:12pt; page-break-inside:avoid;">
+        <table width="660" style="width:495pt; border-collapse:collapse; table-layout:fixed; mso-table-layout-alt:fixed; margin-top:6pt; margin-bottom:10pt; page-break-inside:avoid;">
           <colgroup>
             <col style="width:${w1};">
             <col style="width:${w2};">
@@ -822,51 +823,51 @@
             <col style="width:${w4};">
           </colgroup>
           <tr>
-            <td colspan="2" width="305" style="${tdBase} width:305pt; background-color:${bannerColor}; font-weight:bold; text-align:center;">REDAN: ${escapeHtml(rep.redan)}</td>
-            <td colspan="2" width="222" style="${tdBase} width:${wSpan2Right}; background-color:${bannerColor}; font-weight:bold; text-align:center;">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
+            <td colspan="2" width="377" style="${tdBase} width:${wSpan2Left}; background-color:${bannerColor}; font-weight:bold; text-align:center;">REDAN: ${escapeHtml(rep.redan)}</td>
+            <td colspan="2" width="283" style="${tdBase} width:${wSpan2Right}; background-color:${bannerColor}; font-weight:bold; text-align:center;">ZOEDAN: ${escapeHtml(rep.zoedan)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
-            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
-            <td width="111" style="${tdBase} width:${w3}; font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
-            <td width="111" style="${tdBase} width:${w4}; font-weight:bold;">${escapeHtml(grupoConsecutivo)}</td>
+            <td width="157" style="${tdBase} width:${w1}; font-weight:bold;">FECHA: ${escapeHtml(rep.fecha)}</td>
+            <td width="220" style="${tdBase} width:${w2}; font-weight:bold;">HORA: ${escapeHtml(rep.hora)}</td>
+            <td width="141" style="${tdBase} width:${w3}; font-weight:bold;">ESTADO: ${escapeHtml(rep.estado)}</td>
+            <td width="141" style="${tdBase} width:${w4}; font-weight:bold;">${escapeHtml(grupoConsecutivo)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
-            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
-            <td colspan="2" rowspan="2" width="222" style="${tdBase} width:${wSpan2Right}; font-weight:bold;">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
+            <td width="157" style="${tdBase} width:${w1}; font-weight:bold;">MUNICIPIO: ${escapeHtml(rep.municipio)}</td>
+            <td width="220" style="${tdBase} width:${w2}; font-weight:bold;">PARROQUIA: ${escapeHtml(rep.parroquia)}</td>
+            <td colspan="2" rowspan="2" width="283" style="${tdBase} width:${wSpan2Right}; font-weight:bold;">DIRECCIÓN: ${escapeHtml(rep.direccion)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1}; font-weight:bold;">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
-            <td width="179" style="${tdBase} width:${w2}; font-weight:bold;">TELF: ${escapeHtml(rep.telefono)}</td>
+            <td width="157" style="${tdBase} width:${w1}; font-weight:bold;">SOLICITANTE: ${escapeHtml(rep.solicitante)}</td>
+            <td width="220" style="${tdBase} width:${w2}; font-weight:bold;">TELF: ${escapeHtml(rep.telefono)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">TIPO DE EVENTO:</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.tipoEvento)}</td>
+            <td width="157" style="${tdBase} width:${w1};">TIPO DE EVENTO:</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.tipoEvento)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">AFECTACIONES:</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.afectaciones)}</td>
+            <td width="157" style="${tdBase} width:${w1};">AFECTACIONES:</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.afectaciones)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">ACCIÓN TOMADA</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.accionTomada)}</td>
+            <td width="157" style="${tdBase} width:${w1};">ACCIÓN TOMADA</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.accionTomada)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">OBSERVACIONES</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold; text-align:justify;">${escapeHtml(rep.observaciones)}</td>
+            <td width="157" style="${tdBase} width:${w1};">OBSERVACIONES</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold; text-align:justify;">${escapeHtml(rep.observaciones)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">COMISIONES</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.comisiones)}</td>
+            <td width="157" style="${tdBase} width:${w1};">COMISIONES</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.comisiones)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">ESTATUS</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.estatus)}</td>
+            <td width="157" style="${tdBase} width:${w1};">ESTATUS</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; font-weight:bold;">${escapeHtml(rep.estatus)}</td>
           </tr>
           <tr>
-            <td width="126" style="${tdBase} width:${w1};">IMAGEN</td>
-            <td colspan="3" width="401" style="${tdBase} width:${wSpan3Right}; text-align:center; padding:5pt;">${imgHtml}</td>
+            <td width="157" style="${tdBase} width:${w1};">IMAGEN</td>
+            <td colspan="3" width="503" style="${tdBase} width:${wSpan3Right}; text-align:center; padding:4pt;">${imgHtml}</td>
           </tr>
         </table>
       `;
@@ -1541,7 +1542,8 @@
             mso-footer: f1;
           }
           div.Section1 { page: Section1; }
-          body { font-family: Arial, sans-serif; }
+          body { font-family: Arial, sans-serif; margin: 0; }
+          p.MsoNormal, td p { margin: 0; mso-margin-top-alt: 0; mso-margin-bottom-alt: 0; line-height: 1.15; }
         </style>
       </head>
       <body>
