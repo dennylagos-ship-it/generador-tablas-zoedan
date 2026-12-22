@@ -1244,7 +1244,8 @@ dialog::backdrop {
 
   .no-print,
   .report-block-controls,
-  .report-block.is-draft {
+  .report-block.is-draft,
+  #summary-section {
     display: none !important;
   }
 

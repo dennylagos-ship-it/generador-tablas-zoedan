@@ -1613,11 +1613,7 @@
          </div>`
       : "";
 
-    const statsText = computeStatisticsText(state.reports);
-    const summaryHtml = state.viewMode !== "tables"
-      ? `<div style="font-family:'Courier New',monospace; font-size:10pt; white-space:pre-wrap; margin-bottom:18pt;">${escapeHtml(statsText)}</div>
-         <br clear="all" style="page-break-before:always" />`
-      : "";
+    const summaryHtml = "";
 
     const titleHtml = up(state.docTitle)
       ? `<p style="text-align:center; margin:0 0 14pt 0;"><span style="font-family:'Times New Roman',serif; font-size:16pt; font-weight:bold; background-color:#ffff00; padding:2pt 6pt;">${escapeHtml(up(state.docTitle))}</span></p>`
@@ -1629,21 +1625,18 @@
     // Pre-calcula dimensiones exactas de cada imagen (máximo 5 cm = 141.7pt de alto)
     const maxHeight5CmPt = 141.7;
     const wordImgsByRep = new Map();
-    if (state.viewMode !== "summary") {
-      await Promise.all(
-        state.reports.map(async (rep) => {
-          const imgs = getReportImages(rep);
-          if (imgs.length === 0) return;
-          const maxWPerImg = imgs.length === 1 ? 350 : imgs.length === 2 ? 174 : 114;
-          const dims = await Promise.all(imgs.map((src) => fitImageDimsPt(src, maxWPerImg, maxHeight5CmPt)));
-          wordImgsByRep.set(rep.id, dims);
-        })
-      );
-    }
+    await Promise.all(
+      state.reports.map(async (rep) => {
+        const imgs = getReportImages(rep);
+        if (imgs.length === 0) return;
+        const maxWPerImg = imgs.length === 1 ? 350 : imgs.length === 2 ? 174 : 114;
+        const dims = await Promise.all(imgs.map((src) => fitImageDimsPt(src, maxWPerImg, maxHeight5CmPt)));
+        wordImgsByRep.set(rep.id, dims);
+      })
+    );
 
     let wordSeq = 0;
-    const tablesHtml = state.viewMode !== "summary"
-      ? groups.map((g) => {
+    const tablesHtml = groups.map((g) => {
           const gHead = g.title
             ? `${twoSpaces}<p style="font-family:Arial,sans-serif; font-size:11pt; font-weight:bold; text-align:center; margin:0pt; mso-para-margin-top:0pt; mso-para-margin-bottom:0pt;">${escapeHtml(g.title)} (${g.items.length})</p>${twoSpaces}`
             : "";
@@ -1652,8 +1645,7 @@
             return buildTableHtml(rep, true, wordSeq, wordImgsByRep.get(rep.id));
           }).join(twoSpaces);
           return gHead + gTables;
-        }).join(twoSpaces)
-      : "";
+        }).join(twoSpaces);
 
     const signatureHtml = `
       <div style="margin-top:36pt; text-align:center; font-family:Arial,sans-serif; page-break-inside:avoid;">
