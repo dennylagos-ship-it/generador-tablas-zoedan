@@ -7,9 +7,9 @@
 
   function getTodayPeriod() {
     const now = new Date();
-    // La guardia de 24 horas inicia a las 07:00 HLV y culmina a las 07:00 HLV del día siguiente
+    // El reporte de 24 horas va desde las 04:00 HLV hasta las 04:00 HLV del día siguiente
     const shiftStart = new Date(now);
-    if (now.getHours() < 7) {
+    if (now.getHours() < 4) {
       shiftStart.setDate(shiftStart.getDate() - 1);
     }
     const shiftEnd = new Date(shiftStart);
@@ -838,13 +838,11 @@
       `- Incendios en vehículos: ${pad2(n("op_inc_vehiculo"))}`
     ];
 
-    // Reporte 3: Sistema Nacional de Gestión del Riesgo (12 horas)
-    const now = new Date();
-    const cutHour = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}HLV`;
+    // Reporte 3: Sistema Nacional de Gestión del Riesgo (12 horas - corte 16:00HLV)
     const sngrLines = [
       `Sistema Nacional de Gestión del Riesgo:`,
       `ZOEDAN Táchira:`,
-      `Fecha: ${p.dayFrom} de ${p.month.toLowerCase()} ${p.year} ${cutHour}`,
+      `Fecha: ${p.dayFrom} de ${p.month.toLowerCase()} ${p.year} 16:00HLV`,
       `Estado: Táchira`,
       `Novedades del servicio 12 horas:`,
       `${pad2(otiTraslados)}: Traslados`,
