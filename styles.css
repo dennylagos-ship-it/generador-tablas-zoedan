@@ -1094,6 +1094,12 @@ dialog::backdrop {
   border-bottom: 2px solid #e2e8f0;
 }
 
+.main-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .summary-output {
   margin: 0;
   font-family: "Courier New", Consolas, monospace;
@@ -1264,7 +1270,13 @@ dialog::backdrop {
     page-break-after: always;
   }
 
-  .summary-output {
+  .main-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-output {
     background: #ffffff;
     border: none;
     padding: 0;

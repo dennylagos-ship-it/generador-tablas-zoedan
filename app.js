@@ -2085,7 +2085,7 @@
       }
     });
 
-    btnCopySummary.addEventListener("click", async () => {
+    const copyMainSummary = async () => {
       const text = computeAllStatistics(state.reports).main;
       try {
         await navigator.clipboard.writeText(text);
@@ -2093,7 +2093,10 @@
       } catch {
         showStatus("No se pudo copiar automáticamente; selecciona el texto manualmente.", true);
       }
-    });
+    };
+
+    btnCopySummary.addEventListener("click", copyMainSummary);
+    document.getElementById("btn-copy-summary-card").addEventListener("click", copyMainSummary);
 
     btnCopyOti.addEventListener("click", async () => {
       const text = computeAllStatistics(state.reports).oti;

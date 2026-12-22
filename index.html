@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261221-15">
+  <link rel="stylesheet" href="styles.css?v=20261221-16">
 </head>
 <body>
   <header class="app-header no-print">
@@ -427,7 +427,13 @@
         </header>
 
         <section id="summary-section" class="summary-section">
-          <pre id="summary-output" class="summary-output"></pre>
+          <div class="main-summary-card">
+            <div class="extra-report-header no-print">
+              <h3>Resumen de Estadísticas (24h)</h3>
+              <button type="button" id="btn-copy-summary-card" class="btn btn-secondary btn-sm">Copiar Resumen</button>
+            </div>
+            <pre id="summary-output" class="summary-output"></pre>
+          </div>
 
           <div class="extra-reports-grid no-print" aria-label="Reportes adicionales">
             <div class="extra-report-card">
@@ -505,7 +511,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261221-15"></script>
-  <script src="app.js?v=20261221-15"></script>
+  <script src="data.js?v=20261221-16"></script>
+  <script src="app.js?v=20261221-16"></script>
 </body>
 </html>
