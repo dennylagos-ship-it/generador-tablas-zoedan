@@ -515,7 +515,7 @@ kbd {
   display: block;
   margin-inline: auto;
   max-inline-size: 100%;
-  max-block-size: 195px;
+  max-block-size: 5cm;
   object-fit: contain;
 }
 
@@ -1110,13 +1110,12 @@ dialog::backdrop {
 
 .category-group-header {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #000000;
-  background: #e0f2fe;
-  border-left: 4px solid #00b0f0;
+  text-align: center;
   padding: 0.4rem 0.75rem;
-  margin: 0.5rem 0 0.25rem;
+  margin: 1.4rem 0 0.6rem;
   text-transform: uppercase;
 }
 
