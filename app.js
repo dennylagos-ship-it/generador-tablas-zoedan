@@ -374,6 +374,21 @@
   }
 
   // Automatic statistics calculation across all added reports
+  const LEGACY_EVENT_ID_MAP = {
+    dir_municipales: "coord_dir_mun",
+    op_insp_heminopteros: "op_insp_himenopteros",
+    op_reub_heminopteros: "op_reub_himenopteros"
+  };
+
+  function resolveCatalogItem(rep) {
+    const rawId = rep.eventId;
+    if (ITEM_MAP.has(rawId)) return ITEM_MAP.get(rawId);
+    if (LEGACY_EVENT_ID_MAP[rawId] && ITEM_MAP.has(LEGACY_EVENT_ID_MAP[rawId])) {
+      return ITEM_MAP.get(LEGACY_EVENT_ID_MAP[rawId]);
+    }
+    return null;
+  }
+
   function computeAllStatistics(reports) {
     const counts = {};
     const addCount = (key, amount = 1) => {
@@ -433,9 +448,12 @@
     let eduTotalCapacitadas = 0;
 
     for (const rep of reports) {
-      const item = ITEM_MAP.get(rep.eventId);
+      const item = resolveCatalogItem(rep);
       const st = rep.stats || {};
-      if (!item) continue;
+      if (!item) {
+        if (rep.eventId === "custom") addCount("proc_operativos_pct", 1);
+        continue;
+      }
 
       const countKey = item.countsAs || item.id;
       addCount(countKey, 1);
