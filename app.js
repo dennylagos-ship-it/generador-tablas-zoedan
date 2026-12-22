@@ -1467,6 +1467,7 @@
       const req = tx.objectStore(IDB_STORE).get(key);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+      tx.oncomplete = () => db.close();
     });
   }
 
@@ -1475,8 +1476,14 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, "readwrite");
       tx.objectStore(IDB_STORE).put(value, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
     });
   }
 
@@ -2128,6 +2135,55 @@
 
     btnExportWord.addEventListener("click", exportToWord);
     btnPrintPdf.addEventListener("click", () => window.print());
+
+    document.getElementById("btn-export-backup").addEventListener("click", () => {
+      const data = buildSerializableState();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Respaldo_ZOEDAN_${state.period.dayFrom}-${state.period.dayTo}_${state.period.month}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showStatus("Respaldo descargado en formato .json.");
+    });
+
+    const importBackupInput = document.getElementById("import-backup-input");
+    document.getElementById("btn-import-backup").addEventListener("click", () => {
+      importBackupInput.click();
+    });
+
+    importBackupInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          applyParsedState(parsed);
+          docTitleInput.value = state.docTitle;
+          showDocLogoCheckbox.checked = state.showDocLogo;
+          signerNameInput.value = state.signerName;
+          signerRoleInput.value = state.signerRole;
+          dayFromInput.value = state.period.dayFrom;
+          dayToInput.value = state.period.dayTo;
+          monthInput.value = state.period.month;
+          yearInput.value = state.period.year;
+          shiftInput.value = state.period.shift;
+          groupByProcCheckbox.checked = state.groupByProcedure;
+          saveState();
+          renderDraftsList();
+          renderDocument();
+          showStatus(`Respaldo cargado: ${state.reports.length} tablas y ${state.drafts.length} borradores.`);
+        } catch {
+          showStatus("El archivo de respaldo no es válido.", true);
+        }
+      };
+      reader.readAsText(file);
+      importBackupInput.value = "";
+    });
     btnThemeToggle.addEventListener("click", () => {
       const nextTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(nextTheme);
