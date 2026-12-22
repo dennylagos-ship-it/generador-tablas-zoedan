@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Tablas de Reporte | REDAN Los Andes - ZOEDAN Táchira</title>
   <link rel="icon" type="image/jpeg" href="logo-pc-tachira.jpg">
-  <link rel="stylesheet" href="styles.css?v=20261221-10">
+  <link rel="stylesheet" href="styles.css?v=20261221-12">
 </head>
 <body>
   <header class="app-header no-print">
@@ -221,20 +221,9 @@
               </div>
             </div>
 
-            <div class="field-row hidden" id="stats-medico-wrap">
-              <div class="field">
-                <label for="num-atendidas">Personas Atendidas / Trasladadas</label>
-                <input type="number" id="num-atendidas" min="0" value="1">
-              </div>
-              <div class="field">
-                <label for="tipo-traslado">Vehículo de Traslado</label>
-                <select id="tipo-traslado">
-                  <option value="ninguno">Sin traslado</option>
-                  <option value="unidad_propia">Unidad nuestra (PC Táchira)</option>
-                  <option value="oficial">Vehículo Oficial (otro organismo, ej. Bomberos)</option>
-                  <option value="particular">Vehículo Particular</option>
-                </select>
-              </div>
+            <div class="field hidden" id="stats-medico-wrap">
+              <label for="num-atendidas">Personas Atendidas / Trasladadas</label>
+              <input type="number" id="num-atendidas" min="0" value="1">
             </div>
 
             <div class="field-row hidden" id="stats-operaciones-wrap">
@@ -498,7 +487,7 @@
     </div>
   </footer>
 
-  <script src="data.js?v=20261221-10"></script>
-  <script src="app.js?v=20261221-10"></script>
+  <script src="data.js?v=20261221-12"></script>
+  <script src="app.js?v=20261221-12"></script>
 </body>
 </html>

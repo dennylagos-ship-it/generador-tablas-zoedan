@@ -91,7 +91,6 @@
   const numTceModInput = document.getElementById("num-tce-mod");
   const numTceSevInput = document.getElementById("num-tce-sev");
   const numAtendidasInput = document.getElementById("num-atendidas");
-  const tipoTrasladoSelect = document.getElementById("tipo-traslado");
   const numRescatadasInput = document.getElementById("num-rescatadas");
   const numHectareasInput = document.getElementById("num-hectareas");
   const numCapacitadasInput = document.getElementById("num-capacitadas");
@@ -355,7 +354,6 @@
         tceMod: Math.max(0, Number(numTceModInput.value) || 0),
         tceSev: Math.max(0, Number(numTceSevInput.value) || 0),
         atendidas: Math.max(0, Number(numAtendidasInput.value) || 0),
-        tipoTraslado: tipoTrasladoSelect.value,
         rescatadas: Math.max(0, Number(numRescatadasInput.value) || 0),
         hectareas: Math.max(0, Number(numHectareasInput.value) || 0),
         capacitadas: Math.max(0, Number(numCapacitadasInput.value) || 0),
@@ -473,8 +471,6 @@
         if (item.isLocalCareHV) medPersonasLocalesHV += aten;
         if (item.isLocalCareCovid) medPersonasLocalesCovid += aten;
         if (item.isNursing) medPersonasEnfermeria += aten;
-        if (st.tipoTraslado === "particular") medTrasladoParticular += 1;
-        if (st.tipoTraslado === "oficial") medTrasladoOficial += 1;
       } else if (item.categoryId === "operaciones") {
         opPersonasRescatadas += Number(st.rescatadas) || 0;
         opHectareas += Number(st.hectareas) || 0;
@@ -615,8 +611,8 @@
         ["🚨 HERIDO POR ARMA BLANCA", n("med_arma_blanca")],
         ["🚨 FALLECIDO POR ARMA BLANCA", n("med_fal_arma_blanca")],
         ["👬 TOTAL DE PERSONAS ATENDIDAS", medTotalPersonasAtendidas],
-        ["🚗 TRASLADADO VEHÍCULO PARTICULAR", medTrasladoParticular],
-        ["🚑 TRASLADADO VEHÍCULO OFICIAL", medTrasladoOficial],
+        ["🚗 TRASLADADO VEHÍCULO PARTICULAR", n("med_traslado_particular") + medTrasladoParticular],
+        ["🚑 TRASLADADO VEHÍCULO OFICIAL", n("med_traslado_oficial") + medTrasladoOficial],
         ["⛑ FALSA ALARMA", n("med_falsa_alarma")],
         ["⛑ NO ACEPTO EL SERVICIO", n("med_no_acepto")],
         ["⛑ FALLECE DESPUES DE LLEGAR LA UNIDAD", n("med_fallece_despues")],
@@ -1172,7 +1168,6 @@
     numTceModInput.value = "0";
     numTceSevInput.value = "0";
     numAtendidasInput.value = "1";
-    tipoTrasladoSelect.value = "ninguno";
     numRescatadasInput.value = "0";
     numHectareasInput.value = "0";
     numCapacitadasInput.value = "0";
@@ -1248,7 +1243,6 @@
     numTceModInput.value = st.tceMod ?? 0;
     numTceSevInput.value = st.tceSev ?? 0;
     numAtendidasInput.value = st.atendidas ?? 1;
-    tipoTrasladoSelect.value = st.tipoTraslado || "ninguno";
     numRescatadasInput.value = st.rescatadas ?? 0;
     numHectareasInput.value = st.hectareas ?? 0;
     numCapacitadasInput.value = st.capacitadas ?? 0;

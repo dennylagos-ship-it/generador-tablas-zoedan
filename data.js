@@ -39,6 +39,8 @@ window.REPORT_CATEGORIES = [
       { id: "med_moto", emoji: "🏍", statLabel: "INTERVENCION DE MOTOS DE SERVICIOS MEDICOS", eventName: "INTERVENCION DE MOTOS DE SERVICIOS MEDICOS" },
       { id: "med_emergencia", emoji: "🚨", statLabel: "EMERGENCIAS MÉDICAS", eventName: "EMERGENCIA MÉDICA" },
       { id: "med_traslado", emoji: "🚨", statLabel: "TRASLADOS", eventName: "TRASLADO", isTransfer: true },
+      { id: "med_traslado_particular", emoji: "🚗", statLabel: "TRASLADADO VEHÍCULO PARTICULAR", eventName: "TRASLADADO VEHÍCULO PARTICULAR", isNonAttendedCount: true },
+      { id: "med_traslado_oficial", emoji: "🚑", statLabel: "TRASLADADO VEHÍCULO OFICIAL", eventName: "TRASLADADO VEHÍCULO OFICIAL", isNonAttendedCount: true },
       { id: "med_traslado_covid", emoji: "🚑", statLabel: "TRASLADOS PROTOCOLO COVID-19", eventName: "TRASLADO PROTOCOLO COVID-19", isTransferCovid: true },
       { id: "med_traslado_muestras", emoji: "🧪", statLabel: "TRASLADOS DE MUESTRAS DE EXUDADO FARINGE", eventName: "TRASLADO DE MUESTRAS DE EXUDADO FARINGE", isSampleTransfer: true },
       { id: "med_traslado_covid_otros", emoji: "🚑", statLabel: "TRASLADOS PROTOCOLO COVID-19 POR OTROS ORGANISMOS", eventName: "TRASLADO PROTOCOLO COVID-19 POR OTROS ORGANISMOS", isTransferCovidOtros: true },
